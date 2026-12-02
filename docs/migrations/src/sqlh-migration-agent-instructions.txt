@@ -6,18 +6,20 @@ Preserve the public API and domain behavior.
 Keep routes, request fields, response envelopes, statuses, authorization, validation, delete rules, filters, counts, associations, IDs, timestamps, events, and transaction guarantees.
 Record `Content-Type`, `Accept`, and response negotiation behavior.
 
-Use these downloaded sources as the API contract:
+Use these released versions as the API baseline:
 
-- `github.com/gosoline-project/sqlh` at `v0.8.2-0.20261027132918-7e9d41caf9c9`
-- `github.com/gosoline-project/sqlr` at `v0.9.2-0.20261027132740-484c58e94d7b`
-- `github.com/gosoline-project/sqlc` at `v0.4.1`
-- `github.com/gosoline-project/httpserver` at `v0.6.4`
-- `github.com/justtrackio/gosoline` at `v0.63.5`
+- `github.com/gosoline-project/sqlh` at `v0.10.0`
+- `github.com/gosoline-project/sqlr` at `v0.11.0`
+- `github.com/gosoline-project/sqlc` at `v0.6.0`
+- `github.com/gosoline-project/httpserver` at `v0.7.0`
+- `github.com/justtrackio/gosoline` at `v0.71.0`
 
-The pinned SQLH version declares Go 1.27.0.
-Its `go.mod` requires SQLR `v0.9.2-0.20261027132740-484c58e94d7b`, SQLC v0.4.1, httpserver v0.6.4, and Gosoline v0.63.5.
-Keep compatible newer versions selected by Go.
-Do not downgrade dependencies or change unrelated imports.
+Use Go 1.27.4 or newer. Record `go list -m all` before editing the service. Add or upgrade SQLH with
+`go get github.com/gosoline-project/sqlh@v0.10.0` only if SQLH is absent or older. Keep a newer compatible
+release when already selected, and read the actual selected sources as the API contract.
+Do not force the rest of the graph to match the baseline or change unrelated imports. After migrating
+imports and running `go mod tidy`, compare the selected graph with the original one, resolve any
+downgrades, and review other required security updates before testing.
 
 Do not carry over removed v0.7.x APIs:
 `Transformer`, `JsonResultsTransformer`, `WithTx`, `BindTx*`, `WithRepositoryFactory`, or `Builder*Aware` hooks.
