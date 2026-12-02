@@ -14,7 +14,7 @@ The HTTP server has always been one of the most commonly used parts of gosoline.
 
 <!-- -->
 
-The updated examples below target `httpserver` v0.6.4.
+The updated examples below target `httpserver` v0.7.0.
 
 As part of the ongoing modularization of gosoline, the HTTP server is now available as a standalone package:
 
