@@ -4,25 +4,11 @@ This guide covers migrations from SQLH v0.7.x and from custom CRUD handlers. Use
 
 SQLH replaces repeated CRUD handlers with typed callbacks, SQLR entities, and transaction-aware operations. Do not replace domain rules with generic CRUD behavior.
 
-For an existing service, use compatible releases and keep its newer dependencies. Run the following command only in a new module with Go 1.27.4 or newer to try the pre-release snapshots. Exact version requests can downgrade dependencies in an existing service.
+This guide targets SQLH v0.10.0 and requires Go 1.27.4 or newer. The release requires SQLR v0.11.0, SQLC v0.6.0, HTTPServer v0.7.0, and Gosoline v0.71.0.
 
-```
-go get github.com/gosoline-project/sqlh@v0.9.2-0.20261119192959-e51cd6a2e6e2 \
+In an existing service, record the selected versions with `go list -m all`. If SQLH is absent or older, add or upgrade it with `go get github.com/gosoline-project/sqlh@v0.10.0`. If the service already selects a newer compatible release, keep it. After migrating imports and running `go mod tidy`, compare the selected versions with the original list. Keep newer compatible dependencies and resolve any downgrades before testing the migration. Review the selected graph for other required security updates.
 
-  github.com/gosoline-project/sqlr@v0.10.1-0.20261119192756-5988af480e42 \
-
-  github.com/gosoline-project/sqlc@v0.5.1-0.20261119192756-91e407c0fb08 \
-
-  github.com/gosoline-project/httpserver@v0.6.9-0.20261119192757-bb29cac74e89 \
-
-  github.com/quic-go/quic-go@v0.59.1 \
-
-  github.com/quic-go/qpack@v0.6.0 \
-
-  github.com/justtrackio/gosoline@v0.69.4-0.20261119192118-ea1ab1cd583b
-```
-
-Review the service's selected dependency graph for other required security updates and compatibility.
+For a new module, use the [SQLH installation instructions](/docs/pr-10/how-to/databases-sql/sqlh/.md#getting-started).
 
 ## 1. Review the Current API[​](#1-review-the-current-api "Direct link to 1. Review the Current API")
 

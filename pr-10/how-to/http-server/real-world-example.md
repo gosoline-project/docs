@@ -258,7 +258,7 @@ func (h *HandlerBrowse) ListFiles(ctx context.Context, input *ListFilesInput) (L
 }
 ```
 
-The message is safe to expose; private mode in newer httpserver versions redacts 400 details. `Unwrap` preserves the cause for `errors.Is` and `errors.As`.
+The message is safe to expose, but default private mode returns `{"err":"bad request"}` for status 400. `Unwrap` preserves the cause for `errors.Is` and `errors.As`.
 
 ## Configuration[​](#configuration "Direct link to Configuration")
 

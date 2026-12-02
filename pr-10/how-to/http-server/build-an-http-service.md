@@ -12,11 +12,13 @@ Together with built-in middleware for logging, metrics, compression, and gracefu
 
 ## Getting started[​](#getting-started "Direct link to Getting started")
 
-Install the package:
+In a new Go module, install HTTPServer:
 
 ```
-go get github.com/gosoline-project/httpserver@v0.6.4
+go get github.com/gosoline-project/httpserver@v0.7.0
 ```
+
+For an existing service, see [Migrating to the standalone HTTPServer package](/docs/pr-10/migrations/httpserver-package/.md) before changing dependencies.
 
 The entry point for any HTTP server is a `RouterFactory` — a function that receives a `*Router` and registers routes on it:
 
@@ -611,7 +613,7 @@ func (h *Handler) GetUser(ctx context.Context, input *UserIdInput) (*User, error
 }
 ```
 
-The error middleware finds the status even when the error is wrapped with `fmt.Errorf("context: %w", err)`. Return unexpected errors without a client status; the default private setting redacts their details.
+The error middleware finds the status even when the error is wrapped with `fmt.Errorf("context: %w", err)`. A `404` can expose the error message, so keep the full message safe to disclose. Return unexpected errors without a client status. With the default private setting, `400` responses use `{"err":"bad request"}` and `5xx` responses use `{"err":"internal server error"}`.
 
 Middleware can attach the same domain error to the Gin context:
 

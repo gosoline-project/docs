@@ -71,7 +71,7 @@
 - [Build a CLI tool](/how-to/use-cli.md): The pkg/cli package lets you build multi-command CLI tools that run inside the gosoline application lifecycle, giving each command access to the same config, logger, and kernel modules as any other gosoline application.
 - [Implement health checks](/how-to/write-health-checks.md): You can check the health of a running gosoline application.
 - [Migrating to Identity and Naming Patterns](/migrations/app-identity-and-naming-patterns.md): This guide details how to migrate your gosoline application to the new Identity system and dynamic resource naming.
-- [Migrating to the Standalone HTTP Server Package](/migrations/httpserver-package.md): This guide explains how to migrate from the old github.com/justtrackio/gosoline/pkg/httpserver package directly to the standalone github.com/gosoline-project/httpserver module at v0.6.4.
+- [Migrating to the Standalone HTTP Server Package](/migrations/httpserver-package.md): This guide explains how to migrate from the old github.com/justtrackio/gosoline/pkg/httpserver package directly to the standalone github.com/gosoline-project/httpserver module at v0.7.0.
 - [Migrating an Existing Service to SQLH CRUD](/migrations/sqlh-crud.md): This guide covers migrations from SQLH v0.7.x and from custom CRUD handlers.
 - [Migrating to the Callback-Based Stream Consumer Lifecycle](/migrations/stream-consumer-lifecycle.md): This guide covers the breaking stream changes introduced in Gosoline v0.66.0 by commit 04b54462, stream: unify input processing and shutdown. Follow this guide when upgrading from an earlier release to v0.66.0 or later.
 - [Naming patterns](/reference/naming-patterns.md): Gosoline uses naming patterns to generate consistent names for resources (SQS queues, SNS topics, DynamoDB tables, Kafka topics, Redis keys, metric namespaces, tracing service names, ...).
@@ -667,7 +667,7 @@ The HTTP server has always been one of the most commonly used parts of gosoline.
 
 <!-- -->
 
-The updated examples below target `httpserver` v0.6.4.
+The updated examples below target `httpserver` v0.7.0.
 
 As part of the ongoing modularization of gosoline, the HTTP server is now available as a standalone package:
 
@@ -3385,11 +3385,13 @@ The `sqlc` package provides a fluent API for building and executing SQL queries 
 
 ## Getting Started[​](#getting-started "Direct link to Getting Started")
 
-Add the dependency to your Go module:
+In a new Go module, install SQLC:
 
 ```
-go get github.com/gosoline-project/sqlc@v0.4.1
+go get github.com/gosoline-project/sqlc@v0.6.0
 ```
+
+In an existing module, add or upgrade SQLC only if it is absent or older. Keep a newer compatible release and review the selected versions with `go list -m all`.
 
 Then import the package in your Go code:
 
@@ -4223,27 +4225,15 @@ The `sqlh` package provides typed CRUD handlers for SQLR entities. It uses the c
 
 ## Getting Started[​](#getting-started "Direct link to Getting Started")
 
-Run this command only in a new module with Go 1.27.4 or newer to try the coordinated pre-release snapshots. Do not run it in an existing application: exact version requests can downgrade dependencies. Use compatible releases when you upgrade an existing application.
+In a new Go module, install SQLH v0.10.0 with Go 1.27.4 or newer:
 
 ```
-go get github.com/gosoline-project/sqlh@v0.9.2-0.20261119192959-e51cd6a2e6e2 \
-
-  github.com/gosoline-project/sqlr@v0.10.1-0.20261119192756-5988af480e42 \
-
-  github.com/gosoline-project/sqlc@v0.5.1-0.20261119192756-91e407c0fb08 \
-
-  github.com/gosoline-project/httpserver@v0.6.9-0.20261119192757-bb29cac74e89 \
-
-  github.com/quic-go/quic-go@v0.59.1 \
-
-  github.com/quic-go/qpack@v0.6.0 \
-
-  github.com/justtrackio/gosoline@v0.69.4-0.20261119192118-ea1ab1cd583b
+go get github.com/gosoline-project/sqlh@v0.10.0
 ```
 
-Review your module's selected dependency graph for other required security updates and compatibility.
+This release selects SQLR v0.11.0, SQLC v0.6.0, HTTPServer v0.7.0, and Gosoline v0.71.0 in a new module. For an existing service, follow the [SQLH migration guide](/docs/pr-10/migrations/sqlh-crud/.md) to adopt the release without downgrading newer dependencies.
 
-The documentation repository's `go.mod` retains earlier SQLH and SQLR snapshots for its executable examples; the command above selects the coordinated security-update snapshots. The examples require Go 1.27.4 or newer. A module minimum does not patch an already-newer Go toolchain: the patched security floors are Go 1.26.11 on the 1.26 release line and Go 1.27.4 on the 1.27 release line. The 1.26 security floor does not override this repository's Go 1.27.4 build requirement.
+The executable examples use these releases and require Go 1.27.4 or newer. Check the actual toolchain with `go version`.
 
 Then import the package:
 
@@ -5810,11 +5800,13 @@ The `sqlr` package provides a generic, type-safe repository layer built on top o
 
 ## Getting Started[​](#getting-started "Direct link to Getting Started")
 
-Add the dependency to your Go module:
+In a new Go module, install SQLR:
 
 ```
-go get github.com/gosoline-project/sqlr@v0.9.2-0.20261027132740-484c58e94d7b
+go get github.com/gosoline-project/sqlr@v0.11.0
 ```
+
+In an existing module, add or upgrade SQLR only if it is absent or older. Keep a newer compatible release and review the selected versions with `go list -m all`.
 
 Then import the package in your Go code:
 
@@ -8316,11 +8308,13 @@ Together with built-in middleware for logging, metrics, compression, and gracefu
 
 ## Getting started[​](#getting-started "Direct link to Getting started")
 
-Install the package:
+In a new Go module, install HTTPServer:
 
 ```
-go get github.com/gosoline-project/httpserver@v0.6.4
+go get github.com/gosoline-project/httpserver@v0.7.0
 ```
+
+For an existing service, see [Migrating to the standalone HTTPServer package](/docs/pr-10/migrations/httpserver-package/.md) before changing dependencies.
 
 The entry point for any HTTP server is a `RouterFactory` — a function that receives a `*Router` and registers routes on it:
 
@@ -8915,7 +8909,7 @@ func (h *Handler) GetUser(ctx context.Context, input *UserIdInput) (*User, error
 }
 ```
 
-The error middleware finds the status even when the error is wrapped with `fmt.Errorf("context: %w", err)`. Return unexpected errors without a client status; the default private setting redacts their details.
+The error middleware finds the status even when the error is wrapped with `fmt.Errorf("context: %w", err)`. A `404` can expose the error message, so keep the full message safe to disclose. Return unexpected errors without a client status. With the default private setting, `400` responses use `{"err":"bad request"}` and `5xx` responses use `{"err":"internal server error"}`.
 
 Middleware can attach the same domain error to the Gin context:
 
@@ -9877,11 +9871,11 @@ httpserver:
       privacy: private
 ```
 
-| Field     | Type   | Default     | Description                                                                                                       |
-| --------- | ------ | ----------- | ----------------------------------------------------------------------------------------------------------------- |
-| `privacy` | string | `"private"` | Error detail policy. Use `"private"` to redact error details, or `"public"` to return the original error message. |
+| Field     | Type   | Default     | Description                                                                                                                        |
+| --------- | ------ | ----------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `privacy` | string | `"private"` | Error detail policy. Use `"private"` to redact 400 and 5xx details, or `"public"` to pass the original error to the error handler. |
 
-With the default `private` setting, internal 5xx errors return `{"err":"internal server error"}`. Client-error messages may be exposed, so use messages safe to disclose. In newer httpserver versions, private mode also redacts `400 Bad Request` details as `{"err":"bad request"}`.
+With the default `private` setting and error handler, `400 Bad Request` returns `{"err":"bad request"}` and `5xx` responses return `{"err":"internal server error"}`. Other client-error messages may be exposed, so use messages safe to disclose.
 
 Set `privacy` to `public` only when exposing error details is intentional:
 
@@ -10333,7 +10327,7 @@ func (h *HandlerBrowse) ListFiles(ctx context.Context, input *ListFilesInput) (L
 }
 ```
 
-The message is safe to expose; private mode in newer httpserver versions redacts 400 details. `Unwrap` preserves the cause for `errors.Is` and `errors.As`.
+The message is safe to expose, but default private mode returns `{"err":"bad request"}` for status 400. `Unwrap` preserves the cause for `errors.Is` and `errors.As`.
 
 ## Configuration[​](#configuration "Direct link to Configuration")
 
@@ -17205,17 +17199,19 @@ This configuration ensures all resource names resolve identically to the old def
 
 # Migrating to the Standalone HTTP Server Package
 
-This guide explains how to migrate from the old `github.com/justtrackio/gosoline/pkg/httpserver` package directly to the standalone `github.com/gosoline-project/httpserver` module at `v0.6.4`.
+This guide explains how to migrate from the old `github.com/justtrackio/gosoline/pkg/httpserver` package directly to the standalone `github.com/gosoline-project/httpserver` module at `v0.7.0`.
 
 The new package keeps the Gin-based server lifecycle and middleware model, but it changes the application-facing API. Instead of building and returning a `*httpserver.Definitions` tree, you receive a `*httpserver.Router` and register routes on it directly. Instead of implementing handler interfaces and manually unpacking an `httpserver.Request`, handlers are plain functions or methods registered through `Bind`, `BindN`, `BindR`, or SSE binding helpers.
 
 ## 1. Update the Dependency[​](#1-update-the-dependency "Direct link to 1. Update the Dependency")
 
-Add the standalone module:
+Record the application's selected versions with `go list -m all`. If the standalone module is absent or older, add or upgrade it:
 
 ```
-go get github.com/gosoline-project/httpserver@v0.6.4
+go get github.com/gosoline-project/httpserver@v0.7.0
 ```
+
+Keep a newer compatible release if the application already selects one. HTTPServer v0.7.0 requires Gosoline v0.71.0. After updating imports and running `go mod tidy`, compare the selected graph with the original list and resolve any downgrades.
 
 Update imports:
 
@@ -17880,7 +17876,7 @@ Register handlers that need both typed input and the raw request with `BindR`. U
 
 ## 9. Migrate Responses[​](#9-migrate-responses "Direct link to 9. Migrate Responses")
 
-Bound handlers in `v0.6.4` accept typed result values. Return ordinary results directly, and the server negotiates their response format. The default negotiator supports JSON only. Register other representations explicitly. A missing `Accept` header selects JSON, while an unsupported `Accept` value returns `406 Not Acceptable`.
+Bound handlers accept typed result values. Return ordinary results directly, and the server negotiates their response format. The default negotiator supports JSON only. Register other representations explicitly. A missing `Accept` header selects JSON, while an unsupported `Accept` value returns `406 Not Acceptable`.
 
 For example, a JSON handler returns the domain value:
 
@@ -17997,7 +17993,7 @@ Status selection follows this order:
 3. Otherwise, validation errors use `400 Bad Request`.
 4. All other errors use `500 Internal Server Error`.
 
-The endpoint still returns its error through the normal `(output, error)` result. This callback returns the body to send to the client, not another Go error. If it returns a body value such as the `ErrorBody` struct below, the framework keeps the selected HTTP status. With private privacy, middleware passes `internal server error` for 5xx errors; newer versions also pass `bad request` for 400 errors.
+The endpoint still returns its error through the normal `(output, error)` result. This callback returns the body to send to the client, not another Go error. If it returns a body value such as the `ErrorBody` struct below, the framework keeps the selected HTTP status. Private mode passes `bad request` for 400 errors and `internal server error` for 5xx errors.
 
 Return a struct, map, or other serializable Go value that does not implement `httpserver.Response` to let the server choose the response format from the request's `Accept` header. The configured negotiator serializes that value and sets `Content-Type`. JSON is the default. XML requires a negotiator that includes `XMLRepresentation()` and a value that `encoding/xml` can encode, such as this struct:
 
@@ -18017,7 +18013,7 @@ httpserver.WithErrorHandler(func(statusCode int, err error) any {
 })
 ```
 
-In `v0.6.4`, error middleware falls back to JSON with the selected error status if it cannot negotiate or encode that body value. To always send a fixed format instead, return a `httpserver.Response`. It bypasses `Accept` negotiation and controls its own status and `Content-Type`. This example always sends JSON; `WithStatusCode(statusCode)` preserves the selected error status:
+Error middleware falls back to JSON with the selected error status if it cannot negotiate or encode that body value. To always send a fixed format instead, return a `httpserver.Response`. It bypasses `Accept` negotiation and controls its own status and `Content-Type`. This example always sends JSON; `WithStatusCode(statusCode)` preserves the selected error status:
 
 ```
 httpserver.WithErrorHandler(func(statusCode int, err error) any {
@@ -18033,9 +18029,9 @@ httpserver.WithErrorHandler(func(statusCode int, err error) any {
 })
 ```
 
-In `v0.6.4`, the default error handler exposes 4xx error messages but sanitizes 5xx responses as `{"err":"internal server error"}`. Binding and validation failures from `Bind` and `BindSse` are client errors and return `400 Bad Request`.
+Binding and validation failures from `Bind` and `BindSse` are client errors and return `400 Bad Request`. With private mode and the default error handler, 400 responses use `{"err":"bad request"}` and 5xx responses use `{"err":"internal server error"}`. Other client-error responses can include the original message, as with `{"err":"user not found"}` for the typed 404 above.
 
-Error detail visibility is controlled by `httpserver.<name>.errors.privacy`. The default is `private`, which hides internal 5xx details; newer versions also redact 400 details. Set it to `public` only when clients should receive the original error message:
+Error detail visibility is controlled by `httpserver.<name>.errors.privacy`. The default is `private`. Set it to `public` only when clients should receive the original error message:
 
 ```
 httpserver:
@@ -18505,17 +18501,17 @@ httpserver:
 
 Keep these points in mind while migrating:
 
-| Area               | Notes                                                                                                                                                                                                                                                                     |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Server name        | `RunDefaultServer` reads `httpserver.default`. `NewServer("admin", ...)` reads `httpserver.admin`.                                                                                                                                                                        |
-| Routes             | `/health` is still registered by the server. Unhealthy modules are reported as `"unhealthy"`; underlying error strings are logged but not exposed in the response.                                                                                                        |
-| Compression        | Exclude SSE endpoints from compression.                                                                                                                                                                                                                                   |
-| Request body limit | `max_body_bytes` defaults to `10485760` bytes (10 MiB). Set it to `0` to disable the limit or raise it for large upload endpoints. The limit is applied after request decompression.                                                                                      |
-| Binding errors     | `Bind` and `BindSse` binding or validation failures return `400 Bad Request`.                                                                                                                                                                                             |
-| Error responses    | Private mode returns `{"err":"internal server error"}` for 5xx responses. Client-error details may be exposed, but newer versions redact 400 details in private mode. Set `httpserver.<name>.errors.privacy` to `public` only when exposing error details is intentional. |
-| CORS               | Move old `api_cors_*` keys to `httpserver.<name>.cors.*`. `allowed_origin_pattern` is matched against the full `Origin` value, so partial regex matches do not allow origins.                                                                                             |
-| Profiling          | Profiling is still configured under `profiling` and binds to `127.0.0.1:<port>`.                                                                                                                                                                                          |
-| Auth               | Auth config is scoped below `httpserver.<name>.auth`; old global auth keys must be moved below the server name.                                                                                                                                                           |
+| Area               | Notes                                                                                                                                                                                                                                                    |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Server name        | `RunDefaultServer` reads `httpserver.default`. `NewServer("admin", ...)` reads `httpserver.admin`.                                                                                                                                                       |
+| Routes             | `/health` is still registered by the server. Unhealthy modules are reported as `"unhealthy"`; underlying error strings are logged but not exposed in the response.                                                                                       |
+| Compression        | Exclude SSE endpoints from compression.                                                                                                                                                                                                                  |
+| Request body limit | `max_body_bytes` defaults to `10485760` bytes (10 MiB). Set it to `0` to disable the limit or raise it for large upload endpoints. The limit is applied after request decompression.                                                                     |
+| Binding errors     | `Bind` and `BindSse` binding or validation failures return `400 Bad Request`.                                                                                                                                                                            |
+| Error responses    | Private mode returns `{"err":"bad request"}` for 400 and `{"err":"internal server error"}` for 5xx. Keep other client-error messages safe to expose. Set `httpserver.<name>.errors.privacy` to `public` only when exposing error details is intentional. |
+| CORS               | Move old `api_cors_*` keys to `httpserver.<name>.cors.*`. `allowed_origin_pattern` is matched against the full `Origin` value, so partial regex matches do not allow origins.                                                                            |
+| Profiling          | Profiling is still configured under `profiling` and binds to `127.0.0.1:<port>`.                                                                                                                                                                         |
+| Auth               | Auth config is scoped below `httpserver.<name>.auth`; old global auth keys must be moved below the server name.                                                                                                                                          |
 
 ## 13. Migrate Tests[​](#13-migrate-tests "Direct link to 13. Migrate Tests")
 
@@ -18772,8 +18768,8 @@ func (h *UserHandler) DeleteUser(ctx context.Context, input *GetUserInput) (http
 * Replace `CreateRawHandler` and `CreateReaderHandler` with `BindR` or `BindNR` and explicit `req.Body` handling.
 * Replace `request.ClientIp` with `ResolveClientIP(req)` in `BindR` or `BindNR` handlers.
 * Return typed values directly from ordinary bound handlers. Keep explicit responses for fixed media types, raw bodies, and bodyless status responses. See [Customizing responses](/docs/pr-10/how-to/http-server/build-an-http-service/.md#customizing-responses).
-* Review `max_body_bytes`; keep the v0.6.4 default 10 MiB limit, raise it, or set it to `0` intentionally.
-* Update tests for v0.6.4 behavior: binding errors return 400, default/private 5xx bodies are sanitized, `errors.privacy: public` exposes 5xx messages, CORS patterns match full origins, health responses hide module error details, and profiling binds to loopback.
+* Review `max_body_bytes`; keep the default 10 MiB limit, raise it, or set it to `0` intentionally.
+* Assert the intended typed 404, sanitized private 400 and 5xx bodies, and any intentional `errors.privacy: public` behavior. Verify that CORS patterns match full origins, health responses hide module error details, and profiling binds to loopback.
 * Update test suites from definition setup to router factory setup.
 * Run your HTTP tests and exercise validation errors, client errors, and middleware behavior after migration.
 
@@ -18792,25 +18788,11 @@ This guide covers migrations from SQLH v0.7.x and from custom CRUD handlers. Use
 
 SQLH replaces repeated CRUD handlers with typed callbacks, SQLR entities, and transaction-aware operations. Do not replace domain rules with generic CRUD behavior.
 
-For an existing service, use compatible releases and keep its newer dependencies. Run the following command only in a new module with Go 1.27.4 or newer to try the pre-release snapshots. Exact version requests can downgrade dependencies in an existing service.
+This guide targets SQLH v0.10.0 and requires Go 1.27.4 or newer. The release requires SQLR v0.11.0, SQLC v0.6.0, HTTPServer v0.7.0, and Gosoline v0.71.0.
 
-```
-go get github.com/gosoline-project/sqlh@v0.9.2-0.20261119192959-e51cd6a2e6e2 \
+In an existing service, record the selected versions with `go list -m all`. If SQLH is absent or older, add or upgrade it with `go get github.com/gosoline-project/sqlh@v0.10.0`. If the service already selects a newer compatible release, keep it. After migrating imports and running `go mod tidy`, compare the selected versions with the original list. Keep newer compatible dependencies and resolve any downgrades before testing the migration. Review the selected graph for other required security updates.
 
-  github.com/gosoline-project/sqlr@v0.10.1-0.20261119192756-5988af480e42 \
-
-  github.com/gosoline-project/sqlc@v0.5.1-0.20261119192756-91e407c0fb08 \
-
-  github.com/gosoline-project/httpserver@v0.6.9-0.20261119192757-bb29cac74e89 \
-
-  github.com/quic-go/quic-go@v0.59.1 \
-
-  github.com/quic-go/qpack@v0.6.0 \
-
-  github.com/justtrackio/gosoline@v0.69.4-0.20261119192118-ea1ab1cd583b
-```
-
-Review the service's selected dependency graph for other required security updates and compatibility.
+For a new module, use the [SQLH installation instructions](/docs/pr-10/how-to/databases-sql/sqlh/.md#getting-started).
 
 ## 1. Review the Current API[​](#1-review-the-current-api "Direct link to 1. Review the Current API")
 
@@ -21811,9 +21793,9 @@ Pass this option to `NewServer` or `NewServerWithSettings`, or add it to `Server
 
 Status selection checks the error chain for an error implementing `StatusCode() int` first, then the first matching `WithErrorMapper`. Validation errors use `400 Bad Request`. All other errors use `500 Internal Server Error`.
 
-The callback returns the body to send to the client, not another Go error. The endpoint still returns its error through its normal `(output, error)` result. A returned struct or map keeps the selected HTTP status. Private mode passes `internal server error` to the callback for 5xx errors; newer versions also pass `bad request` for 400 errors.
+The callback returns the body to send to the client, not another Go error. The endpoint still returns its error through its normal `(output, error)` result. A returned struct or map keeps the selected HTTP status. Private mode passes `bad request` for 400 errors and `internal server error` for 5xx errors.
 
-A struct, map, or other serializable value that does not implement `httpserver.Response` uses the server's response negotiator. It selects a format from `Accept`, serializes the value, and sets `Content-Type`. JSON is the default. XML needs a negotiator that includes `XMLRepresentation()` and a value that `encoding/xml` can encode. In `v0.6.4`, error middleware falls back to JSON with the selected status if negotiation or encoding fails.
+A struct, map, or other serializable value that does not implement `httpserver.Response` uses the server's response negotiator. It selects a format from `Accept`, serializes the value, and sets `Content-Type`. JSON is the default. XML needs a negotiator that includes `XMLRepresentation()` and a value that `encoding/xml` can encode. If negotiation or encoding fails, error middleware falls back to JSON with the selected status.
 
 An explicit `httpserver.Response` bypasses negotiation and sends its format regardless of `Accept`. It owns the status and headers, including `Content-Type`. It does not inherit the selected error status. For fixed JSON with that status, return `httpserver.NewJsonResponse(body, httpserver.WithStatusCode(statusCode))`.
 
@@ -21971,9 +21953,9 @@ The origin pattern is anchored internally. For example, `https://example\.com` a
 
 ### ErrorsSettings[​](#errorssettings "Direct link to ErrorsSettings")
 
-| Field     | Type   | Default     | Description                                                                                                                                       |
-| --------- | ------ | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `privacy` | string | `"private"` | Controls error detail visibility. Private mode hides 5xx details; newer versions also hide 400 details. Public mode exposes the original message. |
+| Field     | Type   | Default     | Description                                                                                         |
+| --------- | ------ | ----------- | --------------------------------------------------------------------------------------------------- |
+| `privacy` | string | `"private"` | Private mode hides 400 and 5xx details. Public mode passes the original error to the error handler. |
 
 ### RouterSettings[​](#routersettings "Direct link to RouterSettings")
 
@@ -22494,7 +22476,7 @@ Want to skip the guided walkthroughs and get straight to the information? Check 
 
 ## Running the Go examples[​](#running-the-go-examples "Direct link to Running the Go examples")
 
-The executable examples share the repository's root Go module and require **Go 1.27.4 or newer**. Use the dependency versions in `go.mod` and `go.sum`; copying an older example's imports into another module does not carry these security fixes with it.
+The executable examples share the repository's root Go module and require **Go 1.27.4 or newer**. Use the dependency versions in `go.mod` and `go.sum`; copying an older example's imports into another module does not carry these security fixes with it. The root module selects Gosoline v0.71.0, HTTPServer v0.7.0, SQLC v0.6.0, SQLR v0.11.0, and SQLH v0.10.0.
 
 Run `go test -count=1 -tags=fixtures ./...` to compile all snippets and test the examples. The `sqlh/result_transformer` directory is a compile-only fragment, not a standalone program. The SQLR fixture integration example additionally needs Docker and the `integration fixtures` build tags. The HTTP build-service example can be run directly from `docs/how-to/http-server/src/build-service` with `go run .`.
 

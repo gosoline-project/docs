@@ -4,11 +4,13 @@ The `sqlr` package provides a generic, type-safe repository layer built on top o
 
 ## Getting Started[​](#getting-started "Direct link to Getting Started")
 
-Add the dependency to your Go module:
+In a new Go module, install SQLR:
 
 ```
-go get github.com/gosoline-project/sqlr@v0.9.2-0.20261027132740-484c58e94d7b
+go get github.com/gosoline-project/sqlr@v0.11.0
 ```
+
+In an existing module, add or upgrade SQLR only if it is absent or older. Keep a newer compatible release and review the selected versions with `go list -m all`.
 
 Then import the package in your Go code:
 

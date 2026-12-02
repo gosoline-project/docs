@@ -129,7 +129,7 @@
         <summary type="html"><![CDATA[The HTTP server has always been one of the most commonly used parts of gosoline. Most services need a way to expose APIs, register routes, bind requests, return structured responses, and plug into the application lifecycle.]]></summary>
         <content type="html"><![CDATA[<p>The HTTP server has always been one of the most commonly used parts of gosoline. Most services need a way to expose APIs, register routes, bind requests, return structured responses, and plug into the application lifecycle.</p>
 <!-- -->
-<p>The updated examples below target <code>httpserver</code> v0.6.4.</p>
+<p>The updated examples below target <code>httpserver</code> v0.7.0.</p>
 <p>As part of the ongoing modularization of gosoline, the HTTP server is now available as a standalone package:</p>
 <p><a href="https://github.com/gosoline-project/httpserver" target="_blank" rel="noopener noreferrer" class="">https://github.com/gosoline-project/httpserver</a></p>
 <p>The new package keeps the familiar Gin-based server lifecycle and middleware model, but the application-facing API has been cleaned up. Instead of building a definition tree and returning it to the framework, applications now receive a router and register routes on it directly.</p>

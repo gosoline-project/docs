@@ -250,9 +250,9 @@ Pass this option to `NewServer` or `NewServerWithSettings`, or add it to `Server
 
 Status selection checks the error chain for an error implementing `StatusCode() int` first, then the first matching `WithErrorMapper`. Validation errors use `400 Bad Request`. All other errors use `500 Internal Server Error`.
 
-The callback returns the body to send to the client, not another Go error. The endpoint still returns its error through its normal `(output, error)` result. A returned struct or map keeps the selected HTTP status. Private mode passes `internal server error` to the callback for 5xx errors; newer versions also pass `bad request` for 400 errors.
+The callback returns the body to send to the client, not another Go error. The endpoint still returns its error through its normal `(output, error)` result. A returned struct or map keeps the selected HTTP status. Private mode passes `bad request` for 400 errors and `internal server error` for 5xx errors.
 
-A struct, map, or other serializable value that does not implement `httpserver.Response` uses the server's response negotiator. It selects a format from `Accept`, serializes the value, and sets `Content-Type`. JSON is the default. XML needs a negotiator that includes `XMLRepresentation()` and a value that `encoding/xml` can encode. In `v0.6.4`, error middleware falls back to JSON with the selected status if negotiation or encoding fails.
+A struct, map, or other serializable value that does not implement `httpserver.Response` uses the server's response negotiator. It selects a format from `Accept`, serializes the value, and sets `Content-Type`. JSON is the default. XML needs a negotiator that includes `XMLRepresentation()` and a value that `encoding/xml` can encode. If negotiation or encoding fails, error middleware falls back to JSON with the selected status.
 
 An explicit `httpserver.Response` bypasses negotiation and sends its format regardless of `Accept`. It owns the status and headers, including `Content-Type`. It does not inherit the selected error status. For fixed JSON with that status, return `httpserver.NewJsonResponse(body, httpserver.WithStatusCode(statusCode))`.
 
@@ -410,9 +410,9 @@ The origin pattern is anchored internally. For example, `https://example\.com` a
 
 ### ErrorsSettings[​](#errorssettings "Direct link to ErrorsSettings")
 
-| Field     | Type   | Default     | Description                                                                                                                                       |
-| --------- | ------ | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `privacy` | string | `"private"` | Controls error detail visibility. Private mode hides 5xx details; newer versions also hide 400 details. Public mode exposes the original message. |
+| Field     | Type   | Default     | Description                                                                                         |
+| --------- | ------ | ----------- | --------------------------------------------------------------------------------------------------- |
+| `privacy` | string | `"private"` | Private mode hides 400 and 5xx details. Public mode passes the original error to the error handler. |
 
 ### RouterSettings[​](#routersettings "Direct link to RouterSettings")
 

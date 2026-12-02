@@ -4,11 +4,13 @@ The `sqlc` package provides a fluent API for building and executing SQL queries 
 
 ## Getting Started[​](#getting-started "Direct link to Getting Started")
 
-Add the dependency to your Go module:
+In a new Go module, install SQLC:
 
 ```
-go get github.com/gosoline-project/sqlc@v0.4.1
+go get github.com/gosoline-project/sqlc@v0.6.0
 ```
+
+In an existing module, add or upgrade SQLC only if it is absent or older. Keep a newer compatible release and review the selected versions with `go list -m all`.
 
 Then import the package in your Go code:
 
