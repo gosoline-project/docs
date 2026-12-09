@@ -305,8 +305,6 @@ The following middleware is automatically applied to every server:
 
 ## Metrics
 
-**Source status:** The released HTTPServer baseline [`v0.6.5`](https://github.com/gosoline-project/httpserver/releases/tag/v0.6.5) includes the HTTP duration boundaries and server-wide CloudWatch rejection projection described below. The default-metric removal under development in [HTTPServer PR #16](https://github.com/gosoline-project/httpserver/pull/16) is not included. This describes module source only; it does not claim that any application has adopted or deployed this version.
-
 The middleware counts matched requests and responses, including requests it rejects, after the
 route's middleware chain completes. It does not count unmatched paths. No extra instrumentation
 hook is required. The table lists each metric's dimensions and zero defaults.
@@ -326,7 +324,7 @@ The published HTTPServer module version documented by this page uses the HTTP se
 
 Metric export requires the application metric daemon: wire `application.WithMetrics`, set `metric.enabled: true`, and configure at least one writer under `metric.writers`. These are authored Gosoline names and units; see [Metric schema](/reference/metric-schema) for writer-specific names and duration conversion.
 
-The documentation's HTTPServer pin is the released `v0.6.5` baseline; its [metric middleware source](https://github.com/gosoline-project/httpserver/blob/v0.6.5/middleware_metric.go) includes the standard HTTP duration profile and server-wide CloudWatch rejection projection described above. The library and the Gosoline SDK's separately implemented [HTTP server package](/reference/package-gosoline-httpserver) use the same eight canonical names and dimension keys. If both implementations send identical dimension values to the same backend, the series have no source-module dimension that distinguishes them. For backend-specific projection behavior and CloudWatch queries, see [Metric schema](/reference/metric-schema). For operational details, see [Add middleware](/how-to/http-server/add-middleware) and [Concurrency and connection pressure](/how-to/http-server/concurrency-and-connection-pressure).
+The [HTTPServer v0.7.0 metric middleware](https://github.com/gosoline-project/httpserver/blob/v0.7.0/middleware_metric.go) and the [Gosoline SDK HTTP server](/reference/package-gosoline-httpserver) use the same metric names and dimensions. If both send identical dimension values to the same backend, no dimension distinguishes the implementations. See [CloudWatch server response queries](/reference/metric-schema#cloudwatch-server-response-queries) for backend-specific series and alarm guidance.
 
 ## Validation
 

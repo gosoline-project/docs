@@ -43,17 +43,17 @@ The handler declares count-counter defaults for both levels and writes one incre
 
 ### Prometheus HTTP-handler metrics (upstream-owned)
 
-When the Prometheus API is enabled, Gosoline wraps the registry handler with `promhttp.InstrumentMetricHandler`. In the pinned Prometheus Go client `client_golang` v1.20.5, that instrumentation adds these two exports. They describe requests to the metrics handler, not application HTTP-server traffic, and are not Gosoline-authored metrics or part of the 80-name inventory.
+When the Prometheus API is enabled, Gosoline wraps the registry handler with `promhttp.InstrumentMetricHandler`. The Prometheus Go client `client_golang` v1.23.2 adds the following two metrics. They describe requests to the metrics endpoint, not application HTTP traffic.
 
 | Metric | Instrument | Upstream unit | Dimensions | Description |
 |---|---|---|---|---|
 | `promhttp_metric_handler_requests_total` | counter | count | `code` (HTTP status code) | Requests handled by the metrics endpoint, grouped by response status code. |
 | `promhttp_metric_handler_requests_in_flight` | gauge | count | None | Requests currently being handled by the metrics endpoint. |
 
-The endpoint passes an empty `promhttp.HandlerOpts`; the optional `promhttp_metric_handler_errors_total` metric is therefore not registered by this path. See the pinned [`promhttp.InstrumentMetricHandler` contract](https://pkg.go.dev/github.com/prometheus/client_golang@v1.20.5/prometheus/promhttp#InstrumentMetricHandler).
+Gosoline does not register the optional `promhttp_metric_handler_errors_total` metric. See [`promhttp.InstrumentMetricHandler`](https://pkg.go.dev/github.com/prometheus/client_golang@v1.23.2/prometheus/promhttp#InstrumentMetricHandler).
 
 ### Upstream Go and process collectors
 
-The default Prometheus registry also registers the upstream Go runtime and process collectors. Their exported metric families depend on the pinned client version, Go runtime/toolchain, and process platform; they are external collector output, not Gosoline-authored metrics, and are intentionally not enumerated as a fixed Gosoline metric set. Consult the pinned [`NewGoCollector`](https://pkg.go.dev/github.com/prometheus/client_golang@v1.20.5/prometheus/collectors#NewGoCollector) and [`NewProcessCollector`](https://pkg.go.dev/github.com/prometheus/client_golang@v1.20.5/prometheus/collectors#NewProcessCollector) documentation for that upstream contract.
+The default Prometheus registry also registers the Go runtime and process collectors. Their metrics depend on the Prometheus Go client, Go runtime, and platform. See [`NewGoCollector`](https://pkg.go.dev/github.com/prometheus/client_golang@v1.23.2/prometheus/collectors#NewGoCollector) and [`NewProcessCollector`](https://pkg.go.dev/github.com/prometheus/client_golang@v1.23.2/prometheus/collectors#NewProcessCollector).
 
 `metric.schema_version` is emitted as schema metadata, not as a metric. Likewise, the two `promhttp` metrics and the Go/process collector exports above are outside the Gosoline-authored 80-name inventory. For canonical writer naming and unit conversion, see [Metric schema](/reference/metric-schema); for logger integration, see [Package log](/reference/package-log).
