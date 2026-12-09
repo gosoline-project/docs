@@ -1,8 +1,8 @@
 # Metric schema
 
-This reference lists the metric names, instrument types, units, and dimensions Gosoline records. Gosoline follows [OpenTelemetry semantic conventions](https://github.com/justtrackio/gosoline/blob/v0.69.0/pkg/metric/SEMCONV.md) where applicable, but uses its own names. For example, the OpenTelemetry writer exports `http.server.request.duration` as `gosoline.http.server.request.duration`.
+This reference lists the metric names, instrument types, units, and dimensions Gosoline records. Gosoline follows [OpenTelemetry semantic conventions](https://github.com/justtrackio/gosoline/blob/v0.71.0/pkg/metric/SEMCONV.md) where applicable, but uses its own names. For example, the OpenTelemetry writer exports `http.server.request.duration` as `gosoline.http.server.request.duration`.
 
-This reference covers [Gosoline v0.69.0](https://github.com/justtrackio/gosoline/releases/tag/v0.69.0) and the standalone [HTTPServer v0.6.5](https://github.com/gosoline-project/httpserver/releases/tag/v0.6.5).
+This reference covers [Gosoline v0.71.0](https://github.com/justtrackio/gosoline/releases/tag/v0.71.0) and the standalone [HTTPServer v0.7.0](https://github.com/gosoline-project/httpserver/releases/tag/v0.7.0).
 
 ## Schema version[​](#schema-version "Direct link to Schema version")
 
@@ -57,7 +57,7 @@ Prometheus appends `_seconds` to duration histograms and `_bytes` to byte histog
 
 ## Standard duration histogram boundaries[​](#standard-duration-histogram-boundaries "Direct link to Standard duration histogram boundaries")
 
-The released Gosoline SDK [`v0.69.0`](https://github.com/justtrackio/gosoline/releases/tag/v0.69.0) applies the applicable family recommendations below to duration histograms covered by an OpenTelemetry semantic convention. The canonical [`pkg/metric/SEMCONV.md`](https://github.com/justtrackio/gosoline/blob/v0.69.0/pkg/metric/SEMCONV.md) explains Gosoline's own metric grammar, the bucket profiles, and the generic histogram defaults; Gosoline keeps its own metric names, attributes, and measurement boundaries. Explicit bounds are authored in the datum's unit, and the Prometheus and OTEL writers scale explicit observations and bounds to the exported base unit, using explicit-bucket aggregation as described by the [OTEL Metrics SDK](https://opentelemetry.io/docs/specs/otel/metrics/sdk/#explicit-bucket-histogram-aggregation).
+Gosoline uses the recommended boundaries for each duration histogram listed below. The [Gosoline metric conventions](https://github.com/justtrackio/gosoline/blob/v0.71.0/pkg/metric/SEMCONV.md) also define the generic histogram defaults. Prometheus and OpenTelemetry convert observations and explicit boundaries from the authored unit to the exported base unit.
 
 | Measurement family                         | Gosoline histograms                                                                                                                                                                                                                                                                                     | Authored boundaries                                                             | Exported boundaries (s)                                                       | Primary recommendation                                                                        |
 | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |

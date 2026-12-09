@@ -4,13 +4,15 @@ The `sqlh` package provides typed CRUD handlers for SQLR entities. It uses the c
 
 ## Getting Started[​](#getting-started "Direct link to Getting Started")
 
-Install SQLH:
+In a new Go module, install SQLH v0.10.0 with Go 1.27.4 or newer:
 
 ```
-go get github.com/gosoline-project/sqlh@v0.9.0
+go get github.com/gosoline-project/sqlh@v0.10.0
 ```
 
-The examples require Go 1.27.0 or newer.
+This release selects SQLR v0.11.0, SQLC v0.6.0, HTTPServer v0.7.0, and Gosoline v0.71.0 in a new module. For an existing service, follow the [SQLH migration guide](/docs/pr-5/migrations/sqlh-crud/.md) to adopt the release without downgrading newer dependencies.
+
+The executable examples use these releases and require Go 1.27.4 or newer. Check the actual toolchain with `go version`.
 
 Then import the package:
 
