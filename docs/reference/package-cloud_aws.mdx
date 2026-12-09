@@ -30,6 +30,7 @@ cloud:
             clients:
                 default: # name of the client
                     assume_role: ""
+                    credentials_provider: default
                     backoff:
                         cancel_delay: 0s
                         initial_interval: 50ms
@@ -53,6 +54,7 @@ cloud:
 | Setting                                     | Description                                                                       | Default                       |
 | ------------------------------------------- | --------------------------------------------------------------------------------- | ----------------------------- |
 | assume_role                                 | If defined, this role will be used to gain access                                 | ""                            |
+| credentials_provider                        | Credential selection: `default`, `profile`, `assume_role`, or `web_identity`        | `default`                     |
 | backoff.cancel_delay                        | If the request gets canceled, how long cancellation should be delayed             | 0s                            |
 | backoff.initial_interval                    | The initial duration to wait before retrying the request on error                 | 50ms                          |
 | backoff.max_attempts                        | How many attempts should be done                                                  | 10 (0 means retry forever)    |
@@ -64,6 +66,140 @@ cloud:
 | http_client.timeout                         | After what duration the request should be canceled, if the server doesn't respond | 0s (no timeout)               |
 | profile                                     | If defined, this aws profile will be used to fetch credentials                    | ""                            |
 | region                                      | The region in use                                                                 | eu-central-1                  |
+
+### Credentials provider selection
+
+:::note Unreleased
+
+Explicit `credentials_provider` selection is introduced by
+[Gosoline PR #1479](https://github.com/justtrackio/gosoline/pull/1479).
+Use a Gosoline version containing that change before configuring this setting.
+
+:::
+
+| Value | Behavior |
+| --- | --- |
+| `default` (also unset or empty) | Select configured `profile`, then configured static credentials when `credentials.access_key_id` is set, then configured `assume_role`, then the build-specific default provider. |
+| `profile` | Require a nonblank `profile`. Use the AWS SDK's selected-profile resolution, including SSO and role settings defined by that profile. |
+| `assume_role` | Require a nonblank `assume_role`. Use STS AssumeRole with source credentials from the SDK default chain. |
+| `web_identity` | Require `AWS_ROLE_ARN` and `AWS_WEB_IDENTITY_TOKEN_FILE`. Use only STS AssumeRoleWithWebIdentity, without credential fallback. |
+
+Unknown selector values and missing required inputs return errors.
+Explicit selection ignores competing Gosoline settings, including inherited
+`profile`, `assume_role`, and static credentials. It does not reject or remove
+those settings.
+
+The `default` provider supports local SSO/profiles and configured static
+credentials for LocalStack. In ordinary builds its final step uses the AWS SDK
+default credential chain. With the `integration` build tag, that step instead
+uses Gosoline's static test credentials. Explicit providers bypass those test
+credentials.
+
+The selector follows the [normal client inheritance](#different-client-names).
+For example:
+
+```yaml
+# All AWS clients:
+cloud.aws.defaults.credentials_provider: web_identity
+
+# All clients named geoip:
+cloud.aws.defaults.clients.geoip.credentials_provider: web_identity
+
+# Only the S3 client named geoip:
+cloud.aws.s3.clients.geoip.credentials_provider: web_identity
+```
+
+These are alternative scopes; choose the scope needed by your application.
+A more specific `default` or empty string resets inherited provider selection.
+This can reactivate inherited profile or static credentials. An empty map does
+not clear inherited fields.
+
+For explicit local profile selection:
+
+```yaml
+cloud.aws.defaults.credentials_provider: profile
+cloud.aws.defaults.profile: developer
+```
+
+Profiles are selected through `GetCredentialsOption`, which returns an SDK
+`WithSharedConfigProfile` load option. Direct `GetCredentialsProvider` calls
+with `credentials_provider: profile` return an error; use `GetCredentialsOption`
+or a service client factory instead.
+
+#### Programmatic overrides
+
+Service-specific `ClientOption` callbacks can append AWS SDK load options:
+
+```go
+import (
+    awsConfig "github.com/aws/aws-sdk-go-v2/config"
+    gosoS3 "github.com/justtrackio/gosoline/pkg/cloud/aws/s3"
+)
+
+client, err := gosoS3.NewClient(ctx, config, logger, "geoip",
+    func(c *gosoS3.ClientConfig) {
+        c.LoadOptions = append(c.LoadOptions,
+            awsConfig.WithRegion("eu-west-1"),
+        )
+    },
+)
+```
+
+`ClientConfig.LoadOptions` are applied last and can override the configured
+credentials provider. This is a deliberate programmatic override, not credential
+fallback. Required inputs for the configured provider are still validated before
+custom options apply. `ProvideClient` accepts the same callbacks, but caches
+clients by name; options apply only when the client is first created.
+
+#### Web identity (IRSA)
+
+For a remote workload using an IRSA-injected role:
+
+```yaml
+cloud:
+  aws:
+    defaults:
+      credentials_provider: web_identity
+      endpoint: ""
+```
+
+Provider selection does not change service endpoints. Clear Gosoline's localhost
+endpoint when connecting to AWS rather than LocalStack.
+
+The role ARN and token-file path come only from `AWS_ROLE_ARN` and
+`AWS_WEB_IDENTITY_TOKEN_FILE`, typically injected into the pod by IRSA.
+`AWS_ROLE_SESSION_NAME` is optional; otherwise the SDK generates a session name.
+Every web-identity client in one process uses the same injected role and token.
+Client-level selection does not provide multiple IRSA identities or role chaining.
+
+Without a programmatic provider override, ambient static credentials, profiles,
+container credentials, and node credentials cannot replace web identity.
+Token-file errors, invalid tokens, STS denial, and refresh failures return errors
+without credential fallback. STS bootstrap uses anonymous credentials because
+AssumeRoleWithWebIdentity needs no source credentials.
+Standard AWS region, endpoint, and transport configuration still applies;
+malformed shared configuration can still fail loading.
+The target service endpoint is not copied into STS.
+
+Missing environment inputs fail client construction. Token reads and STS calls
+are lazy: successful client construction does not prove that IRSA or IAM
+permissions work. The SDK reads the token file again at each refresh, supporting
+projected token rotation. STS validates the token; Gosoline does not parse the JWT.
+
+Clients use the SDK credentials cache, configured by
+`credentials_cache.expiry_window` (default `5m`) and
+`credentials_cache.expiry_window_jitter_frac` (default `0.1`). The expiry window
+advances refresh before the credentials expire; jitter varies that window.
+Refresh is request-driven, with no background refresh loop.
+Direct callers of the web-identity or AssumeRole provider must supply caching
+where needed; normal client factories handle it.
+
+Provider selection is not an IAM policy or a sandbox for application code.
+Do not log credentials, JWTs, or STS request bodies.
+Downstream applications must upgrade Gosoline and opt into these settings.
+Service-account configuration, IAM permissions, and templates that require
+exported credentials are separate concerns. This setting cannot fix a template
+that fails before the application starts.
 
 ### Cloudwatch
 Call
@@ -86,6 +222,7 @@ cloud:
             clients:
                 default:
                     assume_role: ""
+                    credentials_provider: default
                     backoff:
                         cancel_delay: 0s
                         initial_interval: 50ms
@@ -127,8 +264,8 @@ cloud:
 The configuration for a specific client name (e.g., `someClientName`) is resolved by merging settings in the following order of precedence:
 
 1. **Client-specific settings for the given service** (e.g., `cloud.aws.dynamodb.clients.someClientName`)
-2. **Client-specific settings from the defaults** (e.g., `cloud.aws.defaults.clients.someClientName`)
-3. **Service-wide default settings for the given service** (e.g., `cloud.aws.dynamodb.clients.default`)
+2. **Service-wide default settings for the given service** (e.g., `cloud.aws.dynamodb.clients.default`)
+3. **Client-specific settings from the defaults** (e.g., `cloud.aws.defaults.clients.someClientName`)
 4. **Global defaults for all clients** (e.g., `cloud.aws.defaults.clients.default`)
 5. **Global defaults for all AWS clients** (e.g., `cloud.aws.defaults`)
 
@@ -184,6 +321,7 @@ cloud:
   aws:
     defaults:
       assume_role: "arn:aws:iam::123456789012:role/gosoline-test-role"
+      credentials_provider: default
       credentials:
         access_key_id: "justtrack"
         secret_access_key: "justtrack"
@@ -198,6 +336,7 @@ cloud:
       clients:
         default:
           assume_role: "arn:aws:iam::123456789012:role/gosoline-test-role"
+          credentials_provider: default
           credentials:
             access_key_id: "justtrack"
             secret_access_key: "justtrack"
