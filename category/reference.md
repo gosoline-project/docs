@@ -1,3 +1,3 @@
-## [📄️Naming patterns](/docs/reference/naming-patterns/.md)
+## [📄️Metric schema](/docs/reference/metric-schema/.md)
 
-[Gosoline uses naming patterns to generate consistent names for resources (SQS queues, SNS topics, DynamoDB tables, Kafka topics, Redis keys, metric namespaces, tracing service names, ...).](/docs/reference/naming-patterns/.md)
+[This reference lists the metric names, instrument types, units, and dimensions Gosoline records.](/docs/reference/metric-schema/.md)

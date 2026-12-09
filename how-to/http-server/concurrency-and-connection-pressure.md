@@ -76,14 +76,7 @@ Set `max_connections: 0` (the default) to disable this limit.
 
 ### Metrics[​](#metrics "Direct link to Metrics")
 
-The server emits two gauge metrics (sampled every 10 seconds and on every change):
-
-| Metric                   | Description                                 |
-| ------------------------ | ------------------------------------------- |
-| `HttpConcurrentRequests` | Number of requests currently being handled. |
-| `HttpOpenConnections`    | Number of currently open TCP connections.   |
-
-Both metrics carry a `ServerName` dimension set to the server name (e.g. `default`).
+The server provides metrics for active requests and open connections. See the [HTTP server metrics reference](/docs/reference/package-httpserver/.md#metrics).
 
 ## Connection lifecycle advisor[​](#connection-lifecycle-advisor "Direct link to Connection lifecycle advisor")
 

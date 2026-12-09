@@ -199,7 +199,14 @@ stream:
       group_id: audit-worker
 ```
 
-For Kafka-specific behavior and schema registry configuration, see the [Kafka guides](/docs/how-to/kafka/general/.md).
+For Redis list behavior, see the [Redis list input](/docs/reference/package-stream-redis-list-input/.md) and [Redis list output](/docs/reference/package-stream-redis-list-output/.md) references. For Kafka behavior and schema registry configuration, see the [Kafka guide](/docs/how-to/kafka/general/.md).
+
+## Metrics[​](#metrics "Direct link to Metrics")
+
+Kafka and Redis list transports provide metrics:
+
+* Kafka: [client metrics](/docs/reference/package-kafka/.md#metrics), [consumer metrics](/docs/reference/package-kafka-consumer/.md#metrics), and [producer metrics](/docs/reference/package-kafka-producer/.md#metrics).
+* Redis: [list input metrics](/docs/reference/package-stream-redis-list-input/.md#metrics) and [list output metrics](/docs/reference/package-stream-redis-list-output/.md#metrics).
 
 ## What's next?[​](#whats-next "Direct link to What's next?")
 

@@ -4,7 +4,7 @@ February 19, 2026 ·
 
 <!-- -->
 
-5 min read
+6 min read
 
 [![Jan Kamieth](https://avatars.githubusercontent.com/u/783502?s=400\&v=4)](https://github.com/j4k4)
 
@@ -278,6 +278,8 @@ See the [Naming Patterns reference](/docs/reference/naming-patterns/.md#modelid-
 ## Migration quick start[​](#migration-quick-start "Direct link to Migration quick start")
 
 For full step-by-step instructions covering stream input/output config, `mdlsub` publishers, Go code changes, and per-service pattern updates, see the [migration guide](/docs/migrations/app-identity-and-naming-patterns/.md).
+
+*Update:* The Prometheus writer uses the fixed `gosoline` prefix. Put application identity on scrape-target labels rather than in metric names. See the [Naming Patterns reference](/docs/reference/naming-patterns/.md#metrics).
 
 **Tags:**
 

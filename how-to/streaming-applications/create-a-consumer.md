@@ -30,7 +30,7 @@ func (c *consumer) Consume(ctx context.Context, order OrderCreated, attributes m
 }
 ```
 
-The boolean reports whether processing succeeded. The input determines how that result affects acknowledgement or redelivery:
+The callback boolean reports whether business processing succeeded. The input uses it to decide whether to acknowledge or redeliver a message.
 
 | Return       | Meaning                                                                            |
 | ------------ | ---------------------------------------------------------------------------------- |
@@ -290,6 +290,12 @@ caution
 Batch consumers acknowledge primary messages when admitted to an **in-memory buffer**, before business processing succeeds. Enable retries when failed primary work must be persisted, and keep side effects idempotent. A crash before processing or retry persistence, exhausted retries, or an incomplete drain can require replay. This differs from the ordinary callback acknowledgement contract above.
 
 At input completion or shutdown, pending work is drained within the shared consumer grace deadline. See the [released runnable example](https://github.com/justtrackio/gosoline/tree/v0.68.3/examples/stream/batch-consumer), [callback API](https://github.com/justtrackio/gosoline/blob/v0.68.3/pkg/stream/consumer_batch_module_factory.go), and [batch implementation](https://github.com/justtrackio/gosoline/blob/v0.68.3/pkg/stream/consumer_batch.go) before choosing batching for an existing consumer.
+
+## Metrics[​](#metrics "Direct link to Metrics")
+
+Gosoline provides metrics for input volume, processing duration, and retries. Collected records are not necessarily successful records, and failure diagnostics can overlap. For example, when investigating a spike in processing failures, query the processing-failure count on its own instead of adding it to model lookup errors.
+
+See [stream consumer metrics](/docs/reference/metric-schema/.md#stream-consumer-metrics) for a query example and details about lookup failures and retries.
 
 ## Graceful processing[​](#graceful-processing "Direct link to Graceful processing")
 

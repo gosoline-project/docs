@@ -231,6 +231,8 @@ KvStore expands `{store}` first and then passes the pattern to the underlying Re
 
 ### Metrics[​](#metrics "Direct link to Metrics")
 
+Resource naming and metric naming use separate rules. See the [Metric schema reference](/docs/reference/metric-schema/.md) for metric names, units, dimensions, and how each writer exports them.
+
 **CloudWatch namespace**
 
 * **Config key:** `metric.writer_settings.cloudwatch.naming.namespace_pattern`
@@ -238,12 +240,13 @@ KvStore expands `{store}` first and then passes the pattern to the underlying Re
 * **Delimiter config key:** `metric.writer_settings.cloudwatch.naming.namespace_delimiter`
 * **Default delimiter:** `/`
 
-**Prometheus namespace prefix**
+This setting names the CloudWatch namespace, not the individual metrics.
 
-* **Config key:** `metric.writer_settings.prometheus.naming.namespace_pattern`
-* **Default:** `{app.namespace}-{app.name}`
-* **Delimiter config key:** `metric.writer_settings.prometheus.naming.namespace_delimiter`
-* **Default delimiter:** `_`
+**Prometheus metric prefix**
+
+The Prometheus writer uses the fixed `gosoline` prefix. Put application identity on scrape-target labels rather than in metric names.
+
+For settings to remove when you upgrade, see the [metrics schema migration guide](/docs/migrations/metrics-schema/.md#2-update-go-code-and-configuration).
 
 ### Tracing[​](#tracing "Direct link to Tracing")
 
@@ -266,13 +269,6 @@ KvStore expands `{store}` first and then passes the pattern to the underlying Re
 * **Config key:** `conc.leader_election.<name>.naming.table_pattern`
 * **Default:** `{app.tags.project}-{app.env}-{app.tags.family}-leader-elections`
 * **Delimiter config key:** `conc.leader_election.<name>.naming.table_delimiter`
-* **Default delimiter:** `-`
-
-### Metric calculator leader election table[​](#metric-calculator-leader-election-table "Direct link to Metric calculator leader election table")
-
-* **Config key:** `metric.calculator.dynamodb.naming.table_pattern`
-* **Default:** `{app.env}-metric-calculator-leaders`
-* **Delimiter config key:** `metric.calculator.dynamodb.naming.table_delimiter`
 * **Default delimiter:** `-`
 
 ### Kinsumer autoscale leader election table[​](#kinsumer-autoscale-leader-election-table "Direct link to Kinsumer autoscale leader election table")
