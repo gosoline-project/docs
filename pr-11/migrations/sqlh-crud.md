@@ -4,7 +4,11 @@ This guide covers migrations from SQLH v0.7.x and from custom CRUD handlers. Use
 
 SQLH replaces repeated CRUD handlers with typed callbacks, SQLR entities, and transaction-aware operations. Do not replace domain rules with generic CRUD behavior.
 
-This guide targets SQLH `v0.8.2-0.20261027132918-7e9d41caf9c9`, SQLR `v0.9.2-0.20261027132740-484c58e94d7b`, SQLC v0.4.1, and httpserver v0.6.4. This SQLH version declares Go 1.27.0 and depends on Gosoline v0.63.5; a compatible newer Gosoline version can remain selected.
+This guide targets SQLH v0.10.0 and requires Go 1.27.4 or newer. The release requires SQLR v0.11.0, SQLC v0.6.0, HTTPServer v0.7.0, and Gosoline v0.71.0.
+
+In an existing service, record the selected versions with `go list -m all`. If SQLH is absent or older, add or upgrade it with `go get github.com/gosoline-project/sqlh@v0.10.0`. If the service already selects a newer compatible release, keep it. After migrating imports and running `go mod tidy`, compare the selected versions with the original list. Keep newer compatible dependencies and resolve any downgrades before testing the migration. Review the selected graph for other required security updates.
+
+For a new module, use the [SQLH installation instructions](/docs/pr-11/how-to/databases-sql/sqlh/.md#getting-started).
 
 ## 1. Review the Current API[​](#1-review-the-current-api "Direct link to 1. Review the Current API")
 

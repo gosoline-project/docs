@@ -4,13 +4,13 @@ The `sqlc` package provides a fluent API for building and executing SQL queries 
 
 ## Getting Started[​](#getting-started "Direct link to Getting Started")
 
-Add the dependency to your Go module:
+In a new Go module, install SQLC:
 
 ```
-go get github.com/gosoline-project/sqlc@v0.4.2-0.20261110112606-0b6d278a8c75
+go get github.com/gosoline-project/sqlc@v0.6.0
 ```
 
-This published pseudo-version is for SQLC `v0.4.2`; it is a prerelease pseudo-version, not a stable release tag.
+In an existing module, add or upgrade SQLC only if it is absent or older. Keep a newer compatible release and review the selected versions with `go list -m all`.
 
 Then import the package in your Go code:
 
@@ -108,16 +108,7 @@ sqlc:
 
 Use `parameters` for driver-specific settings such as PostgreSQL `sslmode` or `connect_timeout`. PostgreSQL connections use `uri.*` and `parameters`; the MySQL-specific settings above are ignored by the PostgreSQL driver.
 
-## Metrics[​](#metrics "Direct link to Metrics")
-
-Settings-based SQLC database construction emits the canonical `db.client` metrics used by the [SQL database client reference](/docs/pr-11/reference/package-db/.md). Driver opens are event Counters; pool snapshots are Gauges. SQLC writes both used and idle pool series immediately and then once per minute, including zero values, with no separate total/open pool series.
-
-| Metric                       | Instrument            | Authored unit                | Dimensions                         | Description                                                                                                                                                        |
-| ---------------------------- | --------------------- | ---------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `db.client.connections`      | High-priority Counter | `count` (`UnitCount`)        | None                               | Adds one before each underlying `driver.Driver.Open` call, including failed opens; counts open attempts since process start, not live connections.                 |
-| `db.client.connection.count` | High-priority Gauge   | `count` (`UnitCountAverage`) | `connection.state`: `used`, `idle` | Reports `sql.DB.Stats().InUse` and `.Idle`, respectively, immediately and once per minute. Both states are written, including zero; there is no total/open series. |
-
-These metrics reach a writer when the application wires `application.WithMetrics`, sets `metric.enabled: true`, and configures at least one writer under `metric.writers`; SQLC has no separate metric-enable setting. The docs module pins SQLC `v0.4.2-0.20261110112606-0b6d278a8c75`; see the [pinned metric source](https://github.com/gosoline-project/sqlc/blob/0b6d278a8c75e755bef1028ce9c96bdb115d527e/metrics.go) for the canonical namespace, types, units, and dimensions. The [`db-repo` reference](/docs/pr-11/reference/package-db-repo/.md) documents separate repository-operation metrics.
+For driver-open counters and pool gauges, see [SQLC connection metrics](/docs/pr-11/reference/package-db/.md#sqlc-connections). The used and idle gauges record actual pool counts, including zero.
 
 ## Migrations[​](#migrations "Direct link to Migrations")
 
@@ -486,7 +477,7 @@ query := sqlc.FromG[Experiment]("experiments").
     ForUpdate()
 ```
 
-Use `ForUpdate()` when the read and the following write must run in the same transaction. A direct SQLC query locks only its selected rows. The SQLR migration-prerelease snapshot pinned by this documentation branch also applies a repository query's `ForUpdate()` setting to its preloads.
+Use `ForUpdate()` when the read and the following write must run in the same transaction. A direct SQLC query locks only the rows it selects. An SQLR repository query with `ForUpdate()` also locks rows selected by its separate preload queries in the same transaction.
 
 ## JSON Ordering[​](#json-ordering "Direct link to JSON Ordering")
 

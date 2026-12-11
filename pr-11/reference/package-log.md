@@ -331,4 +331,4 @@ The table lists the canonical Gosoline-authored name, instrument, unit, and dime
 | -------------------- | ---------- | ------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | `metric.log.records` | Counter    | `count`       | `level`: `warn` or `error` | One count for each warning- or error-priority log record while the optional metric handler is configured; other levels are ignored. |
 
-There are no startup zero samples for either level. A `warn` or `error` series appears only when a matching record is logged while the optional metric handler is configured.
+Gosoline versions with metric defaults seed zero-valued defaults for `warn` and `error`. They do not represent observed log records. After [metric default removal](/docs/pr-11/reference/metric-schema/.md#migrating-from-metric-defaults), a series appears only when the handler receives a record at the corresponding level.

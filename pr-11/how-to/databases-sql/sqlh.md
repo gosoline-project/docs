@@ -4,13 +4,15 @@ The `sqlh` package provides typed CRUD handlers for SQLR entities. It uses the c
 
 ## Getting Started[​](#getting-started "Direct link to Getting Started")
 
-Install the SQLH version pinned by this documentation module:
+In a new Go module, install SQLH v0.10.0 with Go 1.27.4 or newer:
 
 ```
-go get github.com/gosoline-project/sqlh@v0.8.2-0.20261027132918-7e9d41caf9c9
+go get github.com/gosoline-project/sqlh@v0.10.0
 ```
 
-The examples use the docs module's pinned dependency versions: SQLH `v0.8.2-0.20261027132918-7e9d41caf9c9`, HTTPServer `v0.6.5-0.20261110113715-f6493110894a` ([PR #16](https://github.com/gosoline-project/httpserver/pull/16)), SQLC `v0.4.2-0.20261110112606-0b6d278a8c75` ([PR #7](https://github.com/gosoline-project/sqlc/pull/7)), SQLR `v0.9.2-0.20261027132740-484c58e94d7b`, and Gosoline [`v0.68.4-0.20261105105331-d2be354ca7bc`](https://github.com/justtrackio/gosoline/pull/1459), source [`d2be354ca7bc975f6e7a33c6d2cbdec1330feb7d`](https://github.com/justtrackio/gosoline/commit/d2be354ca7bc975f6e7a33c6d2cbdec1330feb7d). Gosoline is pinned to this branch pseudo-version, not a stable release. SQLH requires Go 1.27.0 or newer.
+This release selects SQLR v0.11.0, SQLC v0.6.0, HTTPServer v0.7.0, and Gosoline v0.71.0 in a new module. For an existing service, follow the [SQLH migration guide](/docs/pr-11/migrations/sqlh-crud/.md) to adopt the release without downgrading newer dependencies.
+
+The executable examples use the versions in the repository's root `go.mod` and require Go 1.27.4 or newer. Check the actual toolchain with `go version`.
 
 Then import the package:
 

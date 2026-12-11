@@ -1,16 +1,18 @@
 # Migrating to the Standalone HTTP Server Package
 
-This guide explains how to migrate from the old `github.com/justtrackio/gosoline/pkg/httpserver` package directly to the standalone `github.com/gosoline-project/httpserver` module pinned at the published pseudo-version `v0.6.5-0.20261110113715-f6493110894a`.
+This guide explains how to migrate from the old `github.com/justtrackio/gosoline/pkg/httpserver` package directly to the standalone `github.com/gosoline-project/httpserver` module at `v0.7.0`.
 
 The new package keeps the Gin-based server lifecycle and middleware model, but it changes the application-facing API. Instead of building and returning a `*httpserver.Definitions` tree, you receive a `*httpserver.Router` and register routes on it directly. Instead of implementing handler interfaces and manually unpacking an `httpserver.Request`, handlers are plain functions or methods registered through `Bind`, `BindN`, `BindR`, or SSE binding helpers.
 
 ## 1. Update the Dependency[​](#1-update-the-dependency "Direct link to 1. Update the Dependency")
 
-Add the standalone module:
+Record the application's selected versions with `go list -m all`. If the standalone module is absent or older, add or upgrade it:
 
 ```
-go get github.com/gosoline-project/httpserver@v0.6.5-0.20261110113715-f6493110894a
+go get github.com/gosoline-project/httpserver@v0.7.0
 ```
+
+Keep a newer compatible release if the application already selects one. HTTPServer v0.7.0 requires Gosoline v0.71.0. After updating imports and running `go mod tidy`, compare the selected graph with the original list and resolve any downgrades.
 
 Update imports:
 
@@ -675,7 +677,7 @@ Register handlers that need both typed input and the raw request with `BindR`. U
 
 ## 9. Migrate Responses[​](#9-migrate-responses "Direct link to 9. Migrate Responses")
 
-Bound handlers in the standalone package accept typed result values. Return ordinary results directly, and the server negotiates their response format. The default negotiator supports JSON only. Register other representations explicitly. A missing `Accept` header selects JSON, while an unsupported `Accept` value returns `406 Not Acceptable`.
+Bound handlers accept typed result values. Return ordinary results directly, and the server negotiates their response format. The default negotiator supports JSON only. Register other representations explicitly. A missing `Accept` header selects JSON, while an unsupported `Accept` value returns `406 Not Acceptable`.
 
 For example, a JSON handler returns the domain value:
 
@@ -743,16 +745,28 @@ func (h *UserHandler) ListUsers(ctx context.Context) ([]User, error) {
 }
 ```
 
-For an expected client error with a specific status, return the zero result and `NewErrorWithStatus`:
+For an expected client error with a specific status, define an application error with `Error() string` and `StatusCode() int`. This example preserves the underlying error for `errors.Is` and `errors.As`, while returning a client-safe message:
 
 ```
+type userNotFoundError struct { cause error }
+
+
+
+func (e userNotFoundError) Error() string { return "user not found" }
+
+func (e userNotFoundError) StatusCode() int { return http.StatusNotFound }
+
+func (e userNotFoundError) Unwrap() error { return e.cause }
+
+
+
 func (h *UserHandler) GetUser(ctx context.Context, input *GetUserInput) (User, error) {
 
     user, err := h.store.Get(ctx, input.Id)
 
     if errors.Is(err, ErrUserNotFound) {
 
-        return User{}, httpserver.NewErrorWithStatus(http.StatusNotFound, err)
+        return User{}, userNotFoundError{cause: err}
 
     }
 
@@ -775,12 +789,12 @@ The callback type is `func(statusCode int, err error) any`. Error middleware cal
 
 Status selection follows this order:
 
-1. An `ErrorWithStatus`, such as `NewErrorWithStatus`, sets the status.
+1. An error in the chain implementing `StatusCode() int` sets the status.
 2. Otherwise, the first matching `WithErrorMapper` sets the status.
 3. Otherwise, validation errors use `400 Bad Request`.
 4. All other errors use `500 Internal Server Error`.
 
-The endpoint still returns its error through the normal `(output, error)` result. This callback returns the body to send to the client, not another Go error. If it returns a body value such as the `ErrorBody` struct below, the framework keeps the selected HTTP status. With private 5xx privacy, middleware passes `internal server error` to the callback.
+The endpoint still returns its error through the normal `(output, error)` result. This callback returns the body to send to the client, not another Go error. If it returns a body value such as the `ErrorBody` struct below, the framework keeps the selected HTTP status. Private mode passes `bad request` for 400 errors and `internal server error` for 5xx errors.
 
 Return a struct, map, or other serializable Go value that does not implement `httpserver.Response` to let the server choose the response format from the request's `Accept` header. The configured negotiator serializes that value and sets `Content-Type`. JSON is the default. XML requires a negotiator that includes `XMLRepresentation()` and a value that `encoding/xml` can encode, such as this struct:
 
@@ -800,7 +814,7 @@ httpserver.WithErrorHandler(func(statusCode int, err error) any {
 })
 ```
 
-The standalone package's error middleware falls back to JSON with the selected error status if it cannot negotiate or encode that body value. To always send a fixed format instead, return a `httpserver.Response`. It bypasses `Accept` negotiation and controls its own status and `Content-Type`. This example always sends JSON; `WithStatusCode(statusCode)` preserves the selected error status:
+Error middleware falls back to JSON with the selected error status if it cannot negotiate or encode that body value. To always send a fixed format instead, return a `httpserver.Response`. It bypasses `Accept` negotiation and controls its own status and `Content-Type`. This example always sends JSON; `WithStatusCode(statusCode)` preserves the selected error status:
 
 ```
 httpserver.WithErrorHandler(func(statusCode int, err error) any {
@@ -816,9 +830,9 @@ httpserver.WithErrorHandler(func(statusCode int, err error) any {
 })
 ```
 
-The standalone package's default error handler exposes 4xx error messages but sanitizes 5xx responses as `{"err":"internal server error"}`. Binding and validation failures from `Bind` and `BindSse` are client errors and return `400 Bad Request`.
+Binding and validation failures from `Bind` and `BindSse` are client errors and return `400 Bad Request`. With private mode and the default error handler, 400 responses use `{"err":"bad request"}` and 5xx responses use `{"err":"internal server error"}`. Other client-error responses can include the original message, as with `{"err":"user not found"}` for the typed 404 above.
 
-The 5xx behavior is controlled by `httpserver.<name>.errors.privacy`. The default is `private`, which hides internal error details. Set it to `public` only when clients should receive the original internal error message:
+Error detail visibility is controlled by `httpserver.<name>.errors.privacy`. The default is `private`. Set it to `public` only when clients should receive the original error message:
 
 ```
 httpserver:
@@ -830,11 +844,13 @@ httpserver:
       privacy: public
 ```
 
-If middleware attaches an error to the Gin context and needs a non-500 status code, wrap it with `NewErrorWithStatus`:
+If middleware attaches an error to the Gin context, it can use the same application error:
 
 ```
-ginCtx.Error(httpserver.NewErrorWithStatus(http.StatusBadRequest, err))
+ginCtx.Error(userNotFoundError{cause: err})
 ```
+
+When upgrading from a version that provided `NewErrorWithStatus`, replace it with an application-owned error as above. Keep messages for client errors safe to expose.
 
 ## 11. Migrate Middleware[​](#11-migrate-middleware "Direct link to 11. Migrate Middleware")
 
@@ -1284,20 +1300,21 @@ httpserver:
     max_body_bytes: 10485760
 ```
 
-Keep these points in mind while migrating: The V1→V2 migration replaced legacy aggregate and per-route latency measurements without a response-status dimension with one canonical histogram keyed by `name`, `route`, `request.method`, and full numeric `response.status_code`. The pinned HTTPServer module uses the HTTP semantic convention's recommended duration boundaries: `[0.005, 0.01, 0.025, 0.05, 0.075, 0.1, 0.25, 0.5, 0.75, 1, 2.5, 5, 7.5, 10]` seconds, authored as `[5, 10, 25, 50, 75, 100, 250, 500, 750, 1000, 2500, 5000, 7500, 10000]` milliseconds. These statements describe published module source, not application deployment.
+Keep these points in mind while migrating:
 
-| Area               | Notes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Server name        | `RunDefaultServer` reads `httpserver.default`. `NewServer("admin", ...)` reads `httpserver.admin`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| Routes             | `/health` is still registered by the server. Unhealthy modules are reported as `"unhealthy"`; underlying error strings are logged but not exposed in the response.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| HTTP metrics       | Matched requests produce request-counter samples and matched responses produce response-counter samples after the route middleware chain unwinds, including middleware-aborted requests and `/health`. Unmatched paths produce none; route registration does not create samples, there are no synthetic zero samples at startup, and an unobserved series is distinct from an observed zero. Status counters retain numeric codes and bounded status classes; the duration histogram retains the full code without a class. Rejection counters and CloudWatch's server-wide `KindTotal` projection are written only on actual concurrency rejection. `NewMetricMiddleware` returns only the handler and takes no setup callback; `GetMetricMiddlewareDefaults` is no longer available. See [Metric schema](/docs/pr-11/reference/metric-schema/.md) and the [HTTP server metrics reference](/docs/pr-11/reference/package-httpserver/.md). |
-| Compression        | Exclude SSE endpoints from compression.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| Request body limit | `max_body_bytes` defaults to `10485760` bytes (10 MiB). Set it to `0` to disable the limit or raise it for large upload endpoints. The limit is applied after request decompression.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| Binding errors     | `Bind` and `BindSse` binding or validation failures return `400 Bad Request`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| Error responses    | The default handler exposes 4xx error messages and returns `{"err":"internal server error"}` for 5xx responses. Set `httpserver.<name>.errors.privacy` to `public` only when 5xx error details should be exposed.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| CORS               | Move old `api_cors_*` keys to `httpserver.<name>.cors.*`. `allowed_origin_pattern` is matched against the full `Origin` value, so partial regex matches do not allow origins.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| Profiling          | Profiling is still configured under `profiling` and binds to `127.0.0.1:<port>`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| Auth               | Auth config is scoped below `httpserver.<name>.auth`; old global auth keys must be moved below the server name.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Area               | Notes                                                                                                                                                                                                                                                    |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Server name        | `RunDefaultServer` reads `httpserver.default`. `NewServer("admin", ...)` reads `httpserver.admin`.                                                                                                                                                       |
+| Routes             | `/health` is still registered by the server. Unhealthy modules are reported as `"unhealthy"`; underlying error strings are logged but not exposed in the response.                                                                                       |
+| Compression        | Exclude SSE endpoints from compression.                                                                                                                                                                                                                  |
+| Request body limit | `max_body_bytes` defaults to `10485760` bytes (10 MiB). Set it to `0` to disable the limit or raise it for large upload endpoints. The limit is applied after request decompression.                                                                     |
+| Binding errors     | `Bind` and `BindSse` binding or validation failures return `400 Bad Request`.                                                                                                                                                                            |
+| Error responses    | Private mode returns `{"err":"bad request"}` for 400 and `{"err":"internal server error"}` for 5xx. Keep other client-error messages safe to expose. Set `httpserver.<name>.errors.privacy` to `public` only when exposing error details is intentional. |
+| CORS               | Move old `api_cors_*` keys to `httpserver.<name>.cors.*`. `allowed_origin_pattern` is matched against the full `Origin` value, so partial regex matches do not allow origins.                                                                            |
+| Profiling          | Profiling is still configured under `profiling` and binds to `127.0.0.1:<port>`.                                                                                                                                                                         |
+| Auth               | Auth config is scoped below `httpserver.<name>.auth`; old global auth keys must be moved below the server name.                                                                                                                                          |
+
+If you also upgrade to a version without metric defaults, see [HTTP metric middleware migration](/docs/pr-11/reference/package-httpserver/.md#migrating-from-metric-defaults). Check dashboards and alarms that relied on synthetic zeros.
 
 ## 13. Migrate Tests[​](#13-migrate-tests "Direct link to 13. Migrate Tests")
 
@@ -1398,6 +1415,18 @@ In this style, each route has its own handler instance, even though all four rou
 ### New[​](#new-3 "Direct link to New")
 
 ```
+type userNotFoundError struct { cause error }
+
+
+
+func (e userNotFoundError) Error() string { return "user not found" }
+
+func (e userNotFoundError) StatusCode() int { return http.StatusNotFound }
+
+func (e userNotFoundError) Unwrap() error { return e.cause }
+
+
+
 func DefineRouter(ctx context.Context, config cfg.Config, logger log.Logger, router *httpserver.Router) error {
 
     router.Group("/api/users").HandleWith(httpserver.With(NewUserHandler, func(r *httpserver.Router, h *UserHandler) {
@@ -1462,7 +1491,7 @@ func (h *UserHandler) GetUser(ctx context.Context, input *GetUserInput) (User, e
 
     if errors.Is(err, ErrUserNotFound) {
 
-        return User{}, httpserver.NewErrorWithStatus(http.StatusNotFound, err)
+        return User{}, userNotFoundError{cause: err}
 
     }
 
@@ -1542,8 +1571,8 @@ func (h *UserHandler) DeleteUser(ctx context.Context, input *GetUserInput) (http
 * Replace `CreateRawHandler` and `CreateReaderHandler` with `BindR` or `BindNR` and explicit `req.Body` handling.
 * Replace `request.ClientIp` with `ResolveClientIP(req)` in `BindR` or `BindNR` handlers.
 * Return typed values directly from ordinary bound handlers. Keep explicit responses for fixed media types, raw bodies, and bodyless status responses. See [Customizing responses](/docs/pr-11/how-to/http-server/build-an-http-service/.md#customizing-responses).
-* Review `max_body_bytes`; keep the 10 MiB default, raise it, or set it to `0` intentionally.
-* Update tests for the current package behavior: binding errors return 400, default/private 5xx bodies are sanitized, `errors.privacy: public` exposes 5xx messages, CORS patterns match full origins, health responses hide module error details, and profiling binds to loopback.
+* Review `max_body_bytes`; keep the default 10 MiB limit, raise it, or set it to `0` intentionally.
+* Assert the intended typed 404, sanitized private 400 and 5xx bodies, and any intentional `errors.privacy: public` behavior. Verify that CORS patterns match full origins, health responses hide module error details, and profiling binds to loopback.
 * Update test suites from definition setup to router factory setup.
 * Run your HTTP tests and exercise validation errors, client errors, and middleware behavior after migration.
 

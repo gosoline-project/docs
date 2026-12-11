@@ -16,7 +16,7 @@ The table lists canonical Gosoline-authored names and units. The metric writer r
 
 The callback parses the model specification before installing its error-metric defer, so malformed or missing model attributes do not produce a metric. Delay errors and request cancellation that the callback handles as a retry also return without an error metric. Other returned errors after parsing—including transformer lookup, output lookup, or persistence errors—are counted as `outcome=applied,error.type=apply_failed`. Thus `applied` by itself does not imply success; read it with `error.type`.
 
-There are no per-model startup zero samples. An `applied` or `skipped` series appears only when the callback handles a matching model event; `error.type={{default}}` is a dimension on actual successful persistence or skipped-event measurements, not a seeded series.
+Gosoline versions with metric defaults seed `applied` and `skipped` for each known model ID with `error.type={{default}}`. After [metric default removal](/docs/pr-11/reference/metric-schema/.md#migrating-from-metric-defaults), there are no per-model startup zeros. The `{{default}}` error marker still identifies actual successful persistence or skipped events.
 
 ## Related[​](#related "Direct link to Related")
 

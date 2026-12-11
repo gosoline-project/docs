@@ -2,10 +2,6 @@
 
 This guide details how to migrate your gosoline application to the new `Identity` system and dynamic resource naming.
 
-info
-
-This guide covers the earlier application-identity and resource-naming migration. Metric emission has a separate current V2 contract; consult the [Metric schema reference](/docs/pr-11/reference/metric-schema/.md) for current names, units, dimensions, and writer behavior.
-
 ## 1. Update Configuration[​](#1-update-configuration "Direct link to 1. Update Configuration")
 
 The flat application hierarchy (`project`, `family`, `group`) has been replaced with a flexible tagging system. Move these keys into the `app.tags` structure.
@@ -725,10 +721,6 @@ This section lists the configuration keys, their old and new defaults, and the c
 2. Replace old-style placeholders with new-style ones.
 3. If you need a custom delimiter, set `naming.table_delimiter`.
 
-### Historical: Metric calculator DynamoDB table[​](#historical-metric-calculator-dynamodb-table "Direct link to Historical: Metric calculator DynamoDB table")
-
-Earlier editions of this migration described `metric.calculator.dynamodb.naming.table_pattern` and its leader-election table default. That calculator configuration and its per-runner metrics are no longer part of the current V2 contract; do not add the historical setting back to current applications. See the [Metric schema reference](/docs/pr-11/reference/metric-schema/.md) for the removed metrics and current guidance.
-
 ### CloudWatch Namespace[​](#cloudwatch-namespace "Direct link to CloudWatch Namespace")
 
 |                       | Value                                                          |
@@ -740,10 +732,6 @@ Earlier editions of this migration described `metric.calculator.dynamodb.naming.
 | **Delimiter Default** | `/`                                                            |
 
 This CloudWatch namespace setting remains supported. It controls the CloudWatch service namespace, not the rendered metric name.
-
-### Prometheus metric prefix[​](#prometheus-metric-prefix "Direct link to Prometheus metric prefix")
-
-The Prometheus writer now uses the fixed `gosoline` prefix, independent of `app.namespace` and `app.name`. Put application identity on the scrape target through service discovery/target labels. The former `metric.writer_settings.prometheus.naming.namespace_pattern` and `metric.writer_settings.prometheus.naming.namespace_delimiter` settings no longer control names; this older migration entry is historical. See the [Metric schema reference](/docs/pr-11/reference/metric-schema/.md).
 
 ### Redis Key Prefix[​](#redis-key-prefix "Direct link to Redis Key Prefix")
 

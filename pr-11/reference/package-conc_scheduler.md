@@ -6,6 +6,8 @@ The `pkg/conc/scheduler` package groups keyed jobs into batches and sends each b
 
 Create a named scheduler with `NewScheduler[T](config, batchRunner, name)`. Its configuration is read from `scheduler.<name>`, where `name` is the constructor argument. The `BatchRunner[T]` receives the batch's keys and provider functions and returns a result map keyed by those keys, or an error.
 
+To supply settings and a metric writer directly, use `NewSchedulerWithSettings(batchRunner, metricWriter, name, settings)`. In Gosoline versions without metric defaults, pass `metric.NewWriter("conc.scheduler")` to use the standard namespace.
+
 Start `Run(ctx)` to consume batches. Calling `ScheduleJob(ctx, key, provider)` queues the job and waits for its result.
 
 | Setting          | Default | Effect                                                          |
@@ -25,7 +27,7 @@ The table lists canonical Gosoline-authored names and units. The metric writer r
 | `conc.scheduler.batch.tasks`         | Histogram  | `count`       | `name`: scheduler name | One observation per batch, written before the batch runner is called; the value is the number of jobs in the batch, including batches whose runner returns an error.                                                  |
 | `conc.scheduler.task.queue.duration` | Histogram  | `ms`          | `name`: scheduler name | One observation per job when its result arrives. It spans from entry to `ScheduleJob` through queueing, batch dispatch, and the entire batch-runner call; it is recorded before the success/error result is returned. |
 
-There are no startup zero samples or other synthetic histogram entries. Each metric is observed only at the batch or job measurement boundary described above.
+In versions with metric defaults, `NewScheduler` registers zero-valued defaults for both metrics. After [metric default removal](/docs/pr-11/reference/metric-schema/.md#migrating-from-metric-defaults), each histogram contains only observations at the batch or job measurement boundary shown above. This can change aggregated CloudWatch averages.
 
 ## Related[​](#related "Direct link to Related")
 

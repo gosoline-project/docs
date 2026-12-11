@@ -129,7 +129,7 @@
         <summary type="html"><![CDATA[The HTTP server has always been one of the most commonly used parts of gosoline. Most services need a way to expose APIs, register routes, bind requests, return structured responses, and plug into the application lifecycle.]]></summary>
         <content type="html"><![CDATA[<p>The HTTP server has always been one of the most commonly used parts of gosoline. Most services need a way to expose APIs, register routes, bind requests, return structured responses, and plug into the application lifecycle.</p>
 <!-- -->
-<p>The updated examples below target <code>httpserver</code> v0.6.4.</p>
+<p>The updated examples below target <code>httpserver</code> v0.7.0.</p>
 <p>As part of the ongoing modularization of gosoline, the HTTP server is now available as a standalone package:</p>
 <p><a href="https://github.com/gosoline-project/httpserver" target="_blank" rel="noopener noreferrer" class="">https://github.com/gosoline-project/httpserver</a></p>
 <p>The new package keeps the familiar Gin-based server lifecycle and middleware model, but the application-facing API has been cleaned up. Instead of building a definition tree and returning it to the framework, applications now receive a router and register routes on it directly.</p>
@@ -262,10 +262,8 @@
 <hr>
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="migration-quick-start">Migration quick start<a href="https://gosoline-project.github.io/docs/pr-11/blog/identity-and-naming-patterns/#migration-quick-start" class="hash-link" aria-label="Direct link to Migration quick start" title="Direct link to Migration quick start" translate="no">​</a></h2>
 <p>For full step-by-step instructions covering stream input/output config, <code>mdlsub</code> publishers, Go code changes, and per-service pattern updates, see the <a class="" href="https://gosoline-project.github.io/docs/pr-11/migrations/app-identity-and-naming-patterns/">migration guide</a>.</p>
-<p><em>Historical metric note:</em> This February 2026 article records the naming behavior at publication. The
-current V2 schema supersedes its Prometheus-prefix statements: Prometheus now uses the fixed <code>gosoline</code>
-prefix, while application identity belongs on scrape-target labels. See the current <a class="" href="https://gosoline-project.github.io/docs/pr-11/reference/metric-schema/">Metric schema
-reference</a> and <a class="" href="https://gosoline-project.github.io/docs/pr-11/reference/naming-patterns/">Naming Patterns reference</a>.</p>]]></content>
+<p><em>Update:</em> The Prometheus writer uses the fixed <code>gosoline</code> prefix. Put application identity on
+scrape-target labels rather than in metric names. See the <a class="" href="https://gosoline-project.github.io/docs/pr-11/reference/naming-patterns/#metrics">Naming Patterns reference</a>.</p>]]></content>
         <author>
             <name>Jan Kamieth</name>
             <uri>https://github.com/j4k4</uri>

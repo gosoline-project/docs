@@ -12,13 +12,13 @@ Together with built-in middleware for logging, metrics, compression, and gracefu
 
 ## Getting started[​](#getting-started "Direct link to Getting started")
 
-Install the package:
+In a new Go module, install HTTPServer:
 
 ```
-go get github.com/gosoline-project/httpserver@v0.6.5-0.20261110113715-f6493110894a
+go get github.com/gosoline-project/httpserver@v0.7.0
 ```
 
-The documentation module pins the published pseudo-version `v0.6.5-0.20261110113715-f6493110894a` for HTTPServer `v0.6.5`; it is not a stable release tag.
+For an existing service, see [Migrating to the standalone HTTPServer package](/docs/pr-11/migrations/httpserver-package/.md) before changing dependencies.
 
 The entry point for any HTTP server is a `RouterFactory` — a function that receives a `*Router` and registers routes on it:
 
@@ -154,7 +154,7 @@ func (h *Handler) GetUser(ctx context.Context, input *UserIdInput) (*User, error
 
     if !ok {
 
-        return nil, httpserver.NewErrorWithStatus(http.StatusNotFound, errors.New("user not found"))
+        return nil, errUserNotFound
 
     }
 
@@ -581,16 +581,30 @@ func (h *Handler) Health(ctx context.Context) (map[string]string, error) {
 }
 ```
 
-For a client error with a specific status code, return a zero output and an error wrapped with `NewErrorWithStatus`:
+For an expected client error, define an application error with `Error() string` and `StatusCode() int`. Return only messages safe to expose to clients:
 
 ```
+type userNotFoundError struct{}
+
+
+
+func (userNotFoundError) Error() string { return "user not found" }
+
+func (userNotFoundError) StatusCode() int { return http.StatusNotFound }
+
+
+
+var errUserNotFound = userNotFoundError{}
+
+
+
 func (h *Handler) GetUser(ctx context.Context, input *UserIdInput) (*User, error) {
 
     user, ok := h.users[input.Id]
 
     if !ok {
 
-        return nil, httpserver.NewErrorWithStatus(http.StatusNotFound, errors.New("user not found"))
+        return nil, errUserNotFound
 
     }
 
@@ -599,12 +613,12 @@ func (h *Handler) GetUser(ctx context.Context, input *UserIdInput) (*User, error
 }
 ```
 
-The error middleware maps both types of errors to HTTP responses. Use `NewErrorWithStatus` for expected client errors and return unwrapped errors for unexpected failures.
+The error middleware finds the status even when the error is wrapped with `fmt.Errorf("context: %w", err)`. A `404` can expose the error message, so keep the full message safe to disclose. Return unexpected errors without a client status. With the default private setting, `400` responses use `{"err":"bad request"}` and `5xx` responses use `{"err":"internal server error"}`.
 
-If middleware or lower-level code attaches an error to the Gin context and needs a specific status code, wrap it with `NewErrorWithStatus`:
+Middleware can attach the same domain error to the Gin context:
 
 ```
-ginCtx.Error(httpserver.NewErrorWithStatus(http.StatusBadRequest, err))
+ginCtx.Error(errUserNotFound)
 ```
 
 ## Complete example[​](#complete-example "Direct link to Complete example")
@@ -623,8 +637,6 @@ package main
 import (
 
 	"context"
-
-	"errors"
 
 	"fmt"
 
@@ -732,6 +744,30 @@ func (CreatedUserOutput) StatusCode() int {
 
 
 
+type userNotFoundError struct{}
+
+
+
+func (userNotFoundError) Error() string {
+
+	return "user not found"
+
+}
+
+
+
+func (userNotFoundError) StatusCode() int {
+
+	return http.StatusNotFound
+
+}
+
+
+
+var errUserNotFound = userNotFoundError{}
+
+
+
 type Handler struct {
 
 	users map[int]*User
@@ -816,7 +852,7 @@ func (h *Handler) GetUser(ctx context.Context, input *UserIdInput) (*User, error
 
 	if !ok {
 
-		return nil, httpserver.NewErrorWithStatus(http.StatusNotFound, errors.New("user not found"))
+		return nil, errUserNotFound
 
 	}
 

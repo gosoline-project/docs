@@ -7,7 +7,7 @@ The httpserver includes a built-in middleware chain and supports custom middlewa
 Every httpserver automatically includes these middleware, applied in order:
 
 1. **Sampling** — Applies sampling decisions based on HTTP headers
-2. **Metric** — Records response-duration observations, explicit request rejections, request/response counters, and active-request/connection gauges
+2. **Metric** — Records [HTTP server metrics](/docs/pr-11/reference/package-httpserver/.md)
 3. **Logging** — Logs request details using fingers-crossed scope (only logs on errors)
 4. **Compression** — Handles gzip compression/decompression
 5. **Max body size** — Limits incoming request bodies with `httpserver.<name>.max_body_bytes`
@@ -18,9 +18,9 @@ Every httpserver automatically includes these middleware, applied in order:
 10. **Concurrency** — Limits concurrent requests
 11. **Chaos** — Randomly introduces failures for resilience testing (disabled by default)
 
-With metric export enabled, matched requests and responses produce high-priority monotonic `Count` counter samples after the route middleware chain unwinds. Both request counters count matched requests, including those aborted by middleware; both response counters count matched responses, including middleware-aborted requests and matched `/health`. Unmatched paths produce no request, response, or rejection samples. Route registration does not create samples; an unobserved counter series is distinct from an observed zero. The response counters retain full numeric `response.status_code` and bounded `response.status_class` (`1xx` through `5xx`; default outside 100–599). The duration histogram retains the full status code without a class. The rejection Counter is recorded only for an actual concurrency rejection; ordinary 4xx/5xx responses are not necessarily rejections. CloudWatch's same-name `KindTotal` rejection projection is also written only for an actual rejection. `http.server.routed.responses` has a class-projected CloudWatch series without `response.status_code`; Prometheus and OpenTelemetry export only the raw five-dimension counter. See the [metric schema](/docs/pr-11/reference/metric-schema/.md) for CloudWatch query and per-class cost guidance.
+The server registers these middleware automatically. Chaos is opt-in, and [concurrent request limiting](/docs/pr-11/how-to/http-server/concurrency-and-connection-pressure/.md#limiting-concurrent-requests) requires a positive `concurrency.max_requests` value.
 
-These are canonical Gosoline metric names; the configured writer determines their exported names and units. The middleware is installed by default; metric export requires the application to wire `application.WithMetrics`, set `metric.enabled: true`, and configure at least one writer under `metric.writers`. See the [published HTTP server metrics reference](/docs/pr-11/reference/package-httpserver/.md) and the SDK's separate [HTTP server implementation](/docs/pr-11/reference/package-gosoline-httpserver/.md). For backend-specific name, unit, projection, and query semantics, see [Metric schema](/docs/pr-11/reference/metric-schema/.md). `NewMetricMiddleware` returns only the handler (with no route-setup callback); `GetMetricMiddlewareDefaults` is no longer available.
+The metric middleware counts matched requests and responses, including matched `/health` requests and requests aborted after routing. Unmatched paths do not count. If you install this middleware yourself, see [the API change when upgrading from metric defaults](/docs/pr-11/reference/package-httpserver/.md#migrating-from-metric-defaults).
 
 ## Request body size limit[​](#request-body-size-limit "Direct link to Request body size limit")
 
@@ -38,7 +38,7 @@ Set `max_body_bytes` to `0` to disable the limit. Oversized bodies fail when a h
 
 ## Error privacy[​](#error-privacy "Direct link to Error privacy")
 
-Every server includes error middleware. By default, 5xx responses hide internal error details and return `{"err":"internal server error"}`. Client errors with a status below 500 still expose their error message.
+With the default `private` setting, error middleware hides error details and removes error-provided headers for status 400 and 5xx. The default handler returns `{"err":"bad request"}` for 400 and `{"err":"internal server error"}` for 5xx. Other client-error messages may be exposed, so keep them safe to disclose.
 
 ```
 httpserver:
@@ -50,7 +50,7 @@ httpserver:
       privacy: private
 ```
 
-Set `privacy` to `public` only when clients should see internal 5xx error messages, for example in local development or trusted internal services:
+Set `privacy` to `public` only when exposing the original error details for 400 and 5xx is intentional:
 
 ```
 httpserver:
