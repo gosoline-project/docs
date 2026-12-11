@@ -7,6 +7,7 @@ title: Package metric
 The Gosoline `metric` package exports framework metrics and provides an optional Prometheus scrape
 endpoint. It also provides a log handler that counts warnings and errors. See the
 [Metric schema reference](/reference/metric-schema) for metric names, units, dimensions, and writer output.
+If you previously registered metric defaults, see [Migrating from metric defaults](/reference/metric-schema#migrating-from-metric-defaults).
 
 ## Registering metrics and the Prometheus endpoint
 
@@ -39,7 +40,7 @@ This framework metric is included in the current 80-name inventory in the [Metri
 |---|---|---|---|---|
 | `metric.log.records` | counter | count | `level` = `warn` or `error` | Counts only warn- and error-level records delivered to the metric logger handler, separated by level. Other log levels are filtered out. |
 
-The handler declares count-counter defaults for both levels and writes one increment for each matching record it receives ([handler source](https://github.com/justtrackio/gosoline/blob/e1a14ac09eab0404cf620e1f3ee8a0fd5db259c0/pkg/metric/logger_handler.go)).
+The handler writes one Count/Counter increment for each matching record it receives ([released source](https://github.com/justtrackio/gosoline/blob/e1a14ac09eab0404cf620e1f3ee8a0fd5db259c0/pkg/metric/logger_handler.go)). Gosoline versions with metric defaults seed both levels. After metric default removal, each level's series appears only after a matching record.
 
 ### Prometheus HTTP-handler metrics (upstream-owned)
 

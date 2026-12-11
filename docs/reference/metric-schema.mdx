@@ -38,15 +38,12 @@ Each writer renders that canonical name for its backend:
 | `http.server.routed.responses` | `HttpServerRoutedResponses` | `gosoline_http_server_routed_responses_total` | `gosoline.http.server.routed.responses` |
 | Namespace-less counter `my.custom.metric` | `MyCustomMetric` | `gosoline_my_custom_metric_total` | `my.custom.metric` |
 
-The first row's duration is authored in milliseconds; Prometheus and OTEL values are scaled to seconds,
-and both names show the seconds base unit. The Prometheus histogram exposition adds its normal sample
-suffixes to the base name. Prometheus dimension keys also replace dots with underscores, so the HTTP
+The first row's duration is authored in milliseconds. Prometheus and OpenTelemetry export values in seconds, using the `_seconds` suffix in the Prometheus name and the unit `s` on the OpenTelemetry instrument. The Prometheus histogram exposition adds its normal sample suffixes to the base name. Prometheus dimension keys also replace dots with underscores, so the HTTP
 `request.method`, `route`, and `response.status_code` attributes become `request_method`, `route`, and
 `response_status_code` labels. The default-dimension marker `{{default}}` is rendered as an empty
 Prometheus label value.
-Prometheus matches registered defaults against canonical metric names and dimensions before translating
-dotted dimension keys and `{{default}}` into label form, preserving the selected priority, unit, and
-instrument kind.
+In Gosoline versions with metric defaults, Prometheus matches registered defaults against canonical
+metric names and dimensions before translating dotted keys and `{{default}}` into labels.
 
 The Prometheus writer uses the fixed `gosoline` prefix. Put application identity on scrape-target
 labels rather than in metric names.
@@ -72,6 +69,33 @@ For a namespace-less custom name, CloudWatch converts canonical separators in th
 `my.custom.metric` becomes `MyCustomMetric`. Prometheus still applies its fixed `gosoline` writer
 prefix, converts dots in the leaf to underscores, and appends the unit/counter suffix (the example is a
 counter). OpenTelemetry normalizes the leaf and exports it without a `gosoline.` prefix.
+
+## Migrating from metric defaults
+
+[Gosoline PR #1459](https://github.com/justtrackio/gosoline/pull/1459) and the corresponding
+[HTTPServer change](https://github.com/gosoline-project/httpserver/pull/16) remove synthetic
+samples at startup and on an empty flush. The released baselines above still use metric defaults.
+After upgrading to versions with the removal, distinguish a missing series from an observed zero.
+An actual zero-valued measurement is still valid. `{{default}}` is still a dimension marker, not a
+metric sample.
+
+Use `NewWriter(namespace string)` without default datums. It supplies a namespace when a datum has
+none and does not register or amend metric definitions. Set the intended `Unit` and `Priority` on
+each datum. Framework metrics set `Kind` explicitly. For a custom metric with no `Kind`, Prometheus
+and OpenTelemetry infer a counter for `UnitCount`, a histogram for seconds, milliseconds, or
+microseconds, and a gauge for other units. If a custom metric relied on a different registered kind
+or bucket profile, set its kind or bucket bounds on the datum.
+
+Aggregated CloudWatch averages use only observed values after the upgrade. For example, a scheduler
+batch of 10 tasks that averaged to 5 with a seeded zero now reports 10. Review thresholds and
+historical comparisons for metrics that included seeded zeros. Review `TreatMissingData` on
+CloudWatch alarms for the server-wide HTTP rejection count. Treating missing data as breaching can
+make an idle server trigger an alarm. Use a separate liveness signal to detect loss of telemetry.
+
+The first Prometheus scrape of a new counter series can already be greater than zero. Without an
+earlier sample, `rate()` and `increase()` cannot count those initial events. Filling missing
+dashboard values with zero does not restore the baseline. Review alerts that must detect a single
+event on a new series.
 
 ## Units and descriptions
 
@@ -261,7 +285,8 @@ The broker connection/throttle metrics carry `client.type`, `client.name`, and `
 | `kafka.fetched.batch.compressed.size` | counter | bytes | `client.type`, `client.name`, `topic.name`, `partition.id` | Adds compressed bytes from `CompressedBytes` in `OnFetchBatchRead`. |
 
 The six wire-volume counters are high priority and have no zero defaults. Use them for record or
-byte totals and the batch histograms for per-batch distributions. `sent.messages` and
+byte totals and the batch histograms for per-batch distributions. The histograms' `_count` and `_sum`
+are not substitutes for the independent record and byte counters. `sent.messages` and
 `consumed.messages` measure activity at the producer and consumer, not on the wire.
 
 `kafka.MetricPair` emits only topic-and-partition series. For a topic total in CloudWatch, aggregate
@@ -317,7 +342,9 @@ CloudWatch stream-level views, see the [shard-reader projection contract](/refer
 | `ddb.operations` | counter | count | `operation.name`, `model.id`, `error.type` | One after the wrapped DynamoDB save returns (`operation.name="save"`). Success uses `{{default}}`; failure uses `operation_failed`. High-priority zero defaults exist for both outcomes per model. |
 | `ddb.operation.duration` | histogram | ms | `operation.name`, `model.id`, `error.type` | Duration of a DynamoDB repository operation. |
 
-SQLC emits the same `db.client` metrics. See [SQLC connections in the database client reference](/reference/package-db#sqlc-connections) for emission and export details.
+SQLC emits the same `db.client` metrics. The used and idle gauges record actual pool counts,
+including zero, without a separate total or open series. See [SQLC connections in the database
+client reference](/reference/package-db#sqlc-connections) for emission and export details.
 
 ### `mdlsub`
 
@@ -330,6 +357,11 @@ SQLC emits the same `db.client` metrics. See [SQLC connections in the database c
 The duration histogram includes the full numeric status code. Only the response counters also
 include `response.status_class` (`1xx` through `5xx`). HTTP codes outside 100–599 use `{{default}}`
 for the class.
+
+In versions without metric defaults, neither server startup nor route registration seeds request,
+response, or rejection counters or their CloudWatch projections. See
+[Migrating from metric defaults](#migrating-from-metric-defaults). The defaults in the table apply
+only to versions that still register them.
 
 | Canonical metric | Type | Authored unit | Dimensions | Description / actual measurement |
 |---|---|---|---|---|

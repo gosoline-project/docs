@@ -69,6 +69,8 @@ Each connection requires driver and connection details as shown below:
 
 Use `parameters` for driver-specific settings such as PostgreSQL `sslmode` or `connect_timeout`. PostgreSQL connections use `uri.*` and `parameters`; the MySQL-specific settings above are ignored by the PostgreSQL driver.
 
+For driver-open counters and pool gauges, see [SQLC connection metrics](/reference/package-db#sqlc-connections). The used and idle gauges record actual pool counts, including zero.
+
 ## Migrations
 
 The `sqlc` package can automatically run database migrations when the client is created. It uses [goose](https://github.com/pressly/goose) as the default migration provider.

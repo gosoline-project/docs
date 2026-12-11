@@ -20,6 +20,11 @@ The table lists names and units authored by Gosoline. The OpenTelemetry writer e
 | `db.repo.operations` | Counter | `count` | `operation.name`: `create`, `read`, `update`, `delete`, `query`; `model.id`: repository model ID; `error.type`: `{{default}}` on success, `operation_failed` on error | Adds one after each wrapped call returns. High-priority zero defaults exist for both outcomes per model and operation. |
 | `db.repo.model_event.notifications` | Counter | `count` | `model.id`: configured model ID; `error.type`: `{{default}}` when publish succeeds, `notify_failed` when it returns an error, including cancellation | Adds one after each model-event `Publisher.Publish` result. Notification type is not a dimension; the counter records publish outcomes rather than the underlying database operation. |
 
+Both operation metrics are high priority. [Removing metric defaults](/reference/metric-schema#migrating-from-metric-defaults)
+removes the seeded zeros. Without the low-priority success-duration seed, aggregate CloudWatch
+writers can export successful duration samples that the seed could suppress. This can increase
+CloudWatch metric volume and cost.
+
 ## Related references
 
 - [SQL database client package](/reference/package-db)
