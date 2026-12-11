@@ -305,9 +305,10 @@ The following middleware is automatically applied to every server:
 
 ## Metrics
 
-The middleware counts matched requests and responses, including requests it rejects, after the
-route's middleware chain completes. It does not count unmatched paths. No extra instrumentation
-hook is required. The table lists each metric's dimensions and zero defaults.
+The middleware counts matched requests and responses, including matched `/health` requests and
+requests it rejects, after the route's middleware chain completes. It does not count unmatched
+paths. No extra instrumentation hook is required when the server installs the middleware. The
+defaults in the table apply to the released baseline.
 
 | Metric | Instrument | Authored unit | Dimensions | Description |
 |---|---|---|---|---|
@@ -325,6 +326,14 @@ The published HTTPServer module version documented by this page uses the HTTP se
 Metric export requires the application metric daemon: wire `application.WithMetrics`, set `metric.enabled: true`, and configure at least one writer under `metric.writers`. These are authored Gosoline names and units; see [Metric schema](/reference/metric-schema) for writer-specific names and duration conversion.
 
 The [HTTPServer v0.7.0 metric middleware](https://github.com/gosoline-project/httpserver/blob/v0.7.0/middleware_metric.go) and the [Gosoline SDK HTTP server](/reference/package-gosoline-httpserver) use the same metric names and dimensions. If both send identical dimension values to the same backend, no dimension distinguishes the implementations. See [CloudWatch server response queries](/reference/metric-schema#cloudwatch-server-response-queries) for backend-specific series and alarm guidance.
+
+### Migrating from metric defaults
+
+After upgrading to an HTTPServer version with [metric defaults removed](https://github.com/gosoline-project/httpserver/pull/16), startup and route registration do not seed request, response, or rejection counters. The detailed rejection counter and the server-wide CloudWatch projection record only actual concurrency rejections. An absent series is not an observed zero.
+
+If you install the middleware yourself, `NewMetricMiddleware` returns only the handler in versions
+with this change. Remove the route-setup callback and calls to `GetMetricMiddlewareDefaults`.
+For effects on queries and alarms, see [Migrating from metric defaults](/reference/metric-schema#migrating-from-metric-defaults).
 
 ## Validation
 

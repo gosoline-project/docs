@@ -11,9 +11,10 @@ This is distinct from the published `github.com/gosoline-project/httpserver` mod
 ## Metrics
 
 The SDK counts matched requests and responses after the route's middleware chain completes. This
-includes requests that middleware rejects, but excludes unmatched paths. Request counters have
-zero defaults; response counters do not. The table lists the dimensions and defaults for each
-metric.
+includes matched `/health` requests and requests that middleware rejects, but excludes unmatched
+paths. The defaults in the table apply to the released baseline. In Gosoline versions without metric
+defaults, startup and route registration do not seed counters or their CloudWatch projections.
+See [Migrating from metric defaults](/reference/metric-schema#migrating-from-metric-defaults).
 
 | Metric | Instrument | Authored unit | Dimensions | Description |
 |---|---|---|---|---|

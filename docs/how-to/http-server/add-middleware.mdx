@@ -23,6 +23,9 @@ Every httpserver automatically includes these middleware, applied in order:
 
 The server registers these middleware automatically. Chaos is opt-in, and [concurrent request limiting](./concurrency-and-connection-pressure.mdx#limiting-concurrent-requests) requires a positive `concurrency.max_requests` value.
 
+The metric middleware counts matched requests and responses, including matched `/health` requests and requests aborted after routing. Unmatched paths do not count.
+If you install this middleware yourself, see [the API change when upgrading from metric defaults](/reference/package-httpserver#migrating-from-metric-defaults).
+
 ## Request body size limit
 
 Every server includes `MaxBodySizeMiddleware`. The default limit is 10 MiB:
@@ -37,7 +40,7 @@ Set `max_body_bytes` to `0` to disable the limit. Oversized bodies fail when a h
 
 ## Error privacy
 
-Every server includes error middleware. By default, 5xx responses hide internal error details and return `{"err":"internal server error"}`. Client errors with a status below 500 still expose their error message.
+With the default `private` setting, error middleware hides error details and removes error-provided headers for status 400 and 5xx. The default handler returns `{"err":"bad request"}` for 400 and `{"err":"internal server error"}` for 5xx. Other client-error messages may be exposed, so keep them safe to disclose.
 
 ```yaml
 httpserver:
@@ -46,7 +49,7 @@ httpserver:
       privacy: private
 ```
 
-Set `privacy` to `public` only when clients should see internal 5xx error messages, for example in local development or trusted internal services:
+Set `privacy` to `public` only when exposing the original error details for 400 and 5xx is intentional:
 
 ```yaml
 httpserver:

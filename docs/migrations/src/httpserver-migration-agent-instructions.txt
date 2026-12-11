@@ -163,6 +163,11 @@ Configuration and runtime behavior rules for v0.7.0:
 - Profiling is configured under profiling and, when enabled, listens on 127.0.0.1:<profiling.api.port>.
 - Keep compression exclusions for SSE endpoints; gzip buffering breaks real-time SSE streams.
 
+Additional migration rules for versions without metric defaults:
+
+- If application code installs the metric middleware manually, use the handler returned by NewMetricMiddleware directly. Remove the route-setup callback and calls to GetMetricMiddlewareDefaults. The server already installs its metric middleware.
+- Review queries and alarms that relied on synthetic zeros. A missing series is not an observed zero. The server-wide CloudWatch rejection count appears only after a concurrency rejection.
+
 Validation checklist:
 
 - No application code still imports github.com/justtrackio/gosoline/pkg/httpserver, unless intentionally left for a separate migration step.

@@ -26,6 +26,10 @@ These are canonical Gosoline names as authored in the `kafka.consumer` namespace
 
 ## Interpretation notes
 
+The consumer writes the callback-failed and non-failed work-set counts as separate Count/Counter
+datums. The `{{default}}` error marker denotes non-failed records, not a synthetic sample or proof
+that application side effects succeeded.
+
 Poll count and duration include empty polls and polls drained during graceful shutdown if the
 processing path returns without error. The per-record delay histogram includes only waits that
 finish without cancellation.

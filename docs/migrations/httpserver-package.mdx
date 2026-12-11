@@ -922,6 +922,8 @@ Keep these points in mind while migrating:
 | Profiling | Profiling is still configured under `profiling` and binds to `127.0.0.1:<port>`. |
 | Auth | Auth config is scoped below `httpserver.<name>.auth`; old global auth keys must be moved below the server name. |
 
+If you also upgrade to a version without metric defaults, see [HTTP metric middleware migration](/reference/package-httpserver#migrating-from-metric-defaults). Check dashboards and alarms that relied on synthetic zeros.
+
 ## 13. Migrate Tests
 
 Old test suites usually implemented definition-based setup:
